@@ -71,8 +71,14 @@ const sema = {
   areaServed: { '@type': 'Country', name: 'Türkiye' },
   // Atölyenin başka adreslerdeki resmî hesapları. Google'ın bunların aynı
   // işletmeye ait olduğunu anlamasını sağlar.
+  //
+  // DİKKAT: Burası ATÖLYENİN hesabı — sanatçınınki değil. İkisi ayrı:
+  //   @sardunya_resim_atolyesi  atölye (bu liste)
+  //   @ilknurgurcan_art         İlknur Gürcan (yukarıdaki Person şeması)
+  // Kasım 2026'ya kadar burada yanlışlıkla sanatçının hesabı yazıyordu;
+  // atölyenin asıl hesabı hiçbir yerde bağlı değildi.
   sameAs: [
-    'https://www.instagram.com/ilknurgurcan_art',
+    'https://www.instagram.com/sardunya_resim_atolyesi',
     // Facebook'un kendi ürettiği biçim; 'ö' yüzde kodlu bırakıldı
     'https://www.facebook.com/p/Sardunya-Resim-At%C3%B6lyesi-100069468756948/',
     haritaLinki,          // Google İşletme kaydı
