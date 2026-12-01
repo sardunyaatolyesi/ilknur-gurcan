@@ -45,6 +45,7 @@ import argparse
 import re
 import subprocess
 import sys
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -142,10 +143,20 @@ def sergileri_coz(kaynak: str) -> dict[str, dict]:
     kullanılıyor: başlık değişirse fark 'çıkarıldı + yeni' olarak görünür.
     Yanıltıcı değil, sadece ayrıntısız.
 
+    AYNI BAŞLIK BİRDEN FAZLA KEZ GEÇEBİLİR — "Kişisel Sergi" üç ayrı yıla
+    (2009, 2012, 2013) ait. Düz başlık anahtarı bunları tek kayda çökertiyordu;
+    12 serginin 10'u görünüyor, üçünden ikisinde olacak değişiklik haftalık
+    kontrolden sessizce kaçıyordu. Tekrarlayan başlıklara Excel satır sırasına
+    göre '#1', '#2' eki veriliyor.
+
+    Ek olarak YIL anahtara KATILMIYOR: katılsaydı bir yıl hatası 'çıkarıldı +
+    yeni' gibi görünür, sergi_kontrolleri() içindeki yıl kayması kontrolü hiç
+    çalışmazdı. Sıra numarası, kontrol etmek istediğimiz alandan bağımsız.
+
     Dosya tek bir 'sergiler' dizisi içeriyor ve tarihten bağımsız; durum
     buradan okunmuyor, 'baslangic'/'bitis' alanlarından hesaplanıyor.
     """
-    sonuc: dict[str, dict] = {}
+    ham: list[tuple[str, dict]] = []
     for satir in kaynak.splitlines():
         s = satir.strip()
         if not s.startswith("{ baslik:"):
@@ -160,9 +171,27 @@ def sergileri_coz(kaynak: str) -> dict[str, dict]:
             continue
         kayit = {ad: alan(ad) for ad, _ in SERGI_ALANLARI}
         kayit["baslik"] = b
+        kayit["yil"] = alan("yil")
         kayit["durum"] = sergi_durumu(kayit["baslangic"], kayit["bitis"])
-        sonuc[b] = kayit
+        ham.append((b, kayit))
+
+    adet = Counter(b for b, _ in ham)
+    gorulen: dict[str, int] = {}
+    sonuc: dict[str, dict] = {}
+    for b, kayit in ham:
+        if adet[b] > 1:
+            gorulen[b] = gorulen.get(b, 0) + 1
+            anahtar = f"{b} #{gorulen[b]}"
+        else:
+            anahtar = b
+        sonuc[anahtar] = kayit
     return sonuc
+
+
+def etiket(anahtar: str, kayit: dict) -> str:
+    """Rapor satırı için ad. '#2' gibi sıra numaralı anahtarlara yılı ekler —
+    anahtarın kendisine eklenmiyor, çünkü yıl kontrol edilen alanlardan biri."""
+    return f"{anahtar} ({kayit['yil']})" if "#" in anahtar and kayit.get("yil") else anahtar
 
 
 def sergi_durumu(baslangic: str, bitis: str) -> str:
@@ -187,14 +216,16 @@ def sergi_farki(onceki: dict[str, dict], simdiki: dict[str, dict]) -> list[str]:
     satirlar: list[str] = []
     for b in sorted(simdiki.keys() - onceki.keys()):
         e = simdiki[b]
-        satirlar.append(f"  YENİ      {b} ({e['durum']}) — {e['tarih']}")
+        satirlar.append(f"  YENİ      {etiket(b, e)} ({e['durum']}) — {e['tarih']}")
     for b in sorted(onceki.keys() - simdiki.keys()):
-        satirlar.append(f"  ÇIKARILDI {b} — Excel'de silinmiş ya da 'Gizle' yapılmış olabilir")
+        satirlar.append(f"  ÇIKARILDI {etiket(b, onceki[b])} — Excel'de silinmiş "
+                        f"ya da 'Gizle' yapılmış olabilir")
     for b in sorted(onceki.keys() & simdiki.keys()):
         a, y = onceki[b], simdiki[b]
-        for ad, etiket in SERGI_ALANLARI:
+        for ad, baslik_metni in SERGI_ALANLARI:
             if a[ad] != y[ad]:
-                satirlar.append(f"  {etiket:9} {b}: {a[ad] or '—'} → {y[ad] or '—'}")
+                satirlar.append(f"  {baslik_metni:9} {etiket(b, y)}: "
+                                f"{a[ad] or '—'} → {y[ad] or '—'}")
     return satirlar
 
 
@@ -215,23 +246,25 @@ def sergi_kontrolleri(onceki: dict[str, dict], simdiki: dict[str, dict]) -> list
 
     for b, e in sorted(simdiki.items()):
         if not e["tarih"]:
-            uyari.append(f"{b}: tarih alanı boş.")
+            uyari.append(f"{etiket(b, e)}: tarih alanı boş.")
 
         # Bitiş başlangıçtan önce olamaz. Gün/ay karışması ya da yıl hatası.
         bas, bit = gun_sayisi(e["baslangic"]), gun_sayisi(e["bitis"])
         if bas is not None and bit is not None and bit < bas:
-            uyari.append(f"{b}: bitiş tarihi ({e['bitis']}) başlangıçtan ({e['baslangic']}) "
-                         f"önce. Excel'de gün/ay ya da yıl yanlış girilmiş olabilir.")
+            uyari.append(f"{etiket(b, e)}: bitiş tarihi ({e['bitis']}) başlangıçtan "
+                         f"({e['baslangic']}) önce. Excel'de gün/ay ya da yıl yanlış "
+                         f"girilmiş olabilir.")
 
     # Bir serginin tarihi yıl ölçeğinde kayıyorsa büyük ihtimalle yıl hatası.
     # Eskiden bu, durum listeleri arası 'geriye gidiş' olarak yakalanıyordu;
     # durum artık dosyada yazmadığı için doğrudan tarihe bakılıyor.
     for b in sorted(onceki.keys() & simdiki.keys()):
-        for ad, etiket in (("baslangic", "başlangıç"), ("bitis", "bitiş")):
+        for ad, baslik_metni in (("baslangic", "başlangıç"), ("bitis", "bitiş")):
             a, y = gun_sayisi(onceki[b][ad]), gun_sayisi(simdiki[b][ad])
             if a is not None and y is not None and abs(y - a) > 300:
-                uyari.append(f"{b}: {etiket} tarihi {onceki[b][ad]} → {simdiki[b][ad]}. "
-                             f"Bir yıldan fazla kaymış; yıl yanlış girilmiş olabilir.")
+                uyari.append(f"{etiket(b, simdiki[b])}: {baslik_metni} tarihi "
+                             f"{onceki[b][ad]} → {simdiki[b][ad]}. Bir yıldan fazla "
+                             f"kaymış; yıl yanlış girilmiş olabilir.")
 
     return uyari
 
@@ -260,6 +293,15 @@ def uret() -> None:
         r = subprocess.run([sys.executable, f"scripts/{betik}"], cwd=KOK,
                            capture_output=True, encoding="utf-8", errors="replace")
         if r.returncode != 0:
+            # Excel dosyası Excel'de açıkken kilitli olur ve openpyxl okuyamaz.
+            # Ham traceback yerine ne yapılacağını söyle; bu görev haftada bir
+            # kendiliğinden çalışıyor ve dosya açık unutulmuş olabilir.
+            if "PermissionError" in r.stderr or "Permission denied" in r.stderr:
+                hangi = "Eserler.xlsx" if "eserler" in betik else "Sergiler.xlsx"
+                print(f"DURDURULDU: {hangi} şu anda açık görünüyor (dosya kilitli).")
+                print("Excel'de açıksa kaydedip kapatın, sonra kontrolü tekrar")
+                print("çalıştırın. Hiçbir şey değiştirilmedi.")
+                sys.exit(HATA)
             print(f"HATA: scripts/{betik} çalışmadı.\n{r.stdout}\n{r.stderr}")
             sys.exit(HATA)
 
