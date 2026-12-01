@@ -95,4 +95,17 @@ export const gecmisSergiler: SergiDurumlu[] = tumu
   .filter((s) => s.durum === 'gecmis')
   .sort(azalan);
 
+/**
+ * Gündemdeki sergiler: açık olanlar önce, sonra yaklaşanlar.
+ * Event yapısal verisi (SergiSema.astro) bunlar için yazılır.
+ */
+export const gundemdekiSergiler: SergiDurumlu[] = [...devamEdenSergiler, ...yaklasanSergiler];
+
+/**
+ * Sayfa başlığında ve paylaşım önizlemesinde öne çıkarılacak sergi.
+ * Açık bir sergi varsa o, yoksa en yakın tarihli olan. Hiçbiri yoksa null
+ * ve sayfa genel başlığına döner.
+ */
+export const oneCikanSergi: SergiDurumlu | null = gundemdekiSergiler[0] ?? null;
+
 export { gizliSergiSayisi, type Sergi } from '../data/sergiler';

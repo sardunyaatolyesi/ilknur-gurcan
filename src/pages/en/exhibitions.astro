@@ -1,14 +1,36 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { devamEdenSergiler, yaklasanSergiler, gecmisSergiler } from '../../utils/sergiler';
+import SergiSema from '../../components/SergiSema.astro';
+import {
+  devamEdenSergiler, yaklasanSergiler, gecmisSergiler,
+  gundemdekiSergiler, oneCikanSergi,
+} from '../../utils/sergiler';
+import { eserler } from '../../data/eserler';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// Title and description follow the current exhibition; they fall back to the
+// generic wording on their own once it is over. See the Turkish page for why.
+const baslikMetni = oneCikanSergi
+  ? `${oneCikanSergi.baslik_en}, ${oneCikanSergi.donem_en} — İlknur Gürcan Exhibitions`
+  : 'Exhibitions — İlknur Gürcan';
+
+const aciklama = oneCikanSergi
+  ? `İlknur Gürcan — ${oneCikanSergi.baslik_en}, ${oneCikanSergi.tarih_en}`
+    + `${oneCikanSergi.mekan_en ? `, ${oneCikanSergi.mekan_en}` : ''}`
+    + `${oneCikanSergi.sehir ? `, ${oneCikanSergi.sehir}` : ''}.`
+    + ' Upcoming and past exhibitions of the artist.'
+  : 'Upcoming and past exhibitions of painter İlknur Gürcan, with the art fairs, festivals and workshops she has taken part in.';
+
+const kapakGorseli = eserler.find(e => e.hero)?.ana_fotograf;
 ---
 
 <Layout
-  title="Exhibitions — İlknur Gürcan"
-  description="Upcoming and past exhibitions of painter İlknur Gürcan, with the art fairs, festivals and workshops she has taken part in."
+  title={baslikMetni}
+  description={aciklama}
+  image={kapakGorseli}
 >
+  <SergiSema sergiler={gundemdekiSergiler} dil="en" />
 
   <section class="max-w-7xl mx-auto px-6 pt-16 pb-10">
     <p class="text-gold-koyu text-xs tracking-[0.3em] uppercase mb-3">Calendar</p>

@@ -1,0 +1,124 @@
+---
+import type { SergiDurumlu } from '../utils/sergiler';
+
+/**
+ * Sergilerin schema.org künyesi (JSON-LD) — sergiler sayfalarında kullanılır.
+ *
+ * Ne işe yarar: Google serginin bir ETKİNLİK olduğunu, nerede ve hangi
+ * tarihlerde olduğunu makine okunur biçimde öğrenir. "Ankara'da sergi" gibi
+ * aramalarda ve Google'ın etkinlik listelerinde çıkma şansı doğar.
+ * Ziyaretçi bunu görmez.
+ *
+ * Yalnızca DEVAM EDEN ve YAKLAŞAN sergiler için yazılır. Geçmiş sergileri
+ * etkinlik olarak bildirmenin bir faydası yok; üstelik çoğunun yalnızca yılı
+ * biliniyor, Event şeması ise kesin tarih ister.
+ */
+interface Props {
+  sergiler: SergiDurumlu[];
+  dil: 'tr' | 'en';
+}
+
+const { sergiler, dil } = Astro.props;
+const SITE = 'https://ilknurgurcan.com';
+
+// Mekân adresleri. Excel'de adres sütunu yok (sergi listesi için gerekmiyordu);
+// Event şeması ise tam adres istiyor, o yüzden bilinen mekânlar burada.
+// Listede olmayan mekân için yalnızca ad ve şehir yazılır — eksik adres
+// vermektense yanlış adres vermemek yeğdir.
+const MEKAN_ADRES: Record<string, { sokak: string; ilce: string; sehir: string; telefon?: string }> = {
+  'Sava Sanat Galerisi': {
+    sokak: 'Yıldızevler Mahallesi 724. Cadde 1/A',
+    ilce: 'Çankaya',
+    sehir: 'Ankara',
+    telefon: '+905327930017',
+  },
+  'Sardunya Resim Atölyesi': {
+    sokak: 'MESA Koru Sitesi, Koru Çarşısı 2/A, Çayyolu',
+    ilce: 'Çankaya',
+    sehir: 'Ankara',
+    telefon: '+905337136968',
+  },
+};
+
+const sanatci = {
+  '@type': 'Person',
+  '@id': `${SITE}/#ilknur-gurcan`,
+  name: 'İlknur Gürcan',
+  url: dil === 'tr' ? `${SITE}/hakkinda` : `${SITE}/en/about`,
+};
+
+const sergilerYolu = dil === 'tr' ? `${SITE}/sergiler` : `${SITE}/en/exhibitions`;
+
+function yer(s: SergiDurumlu) {
+  const ad = (dil === 'tr' ? s.mekan : s.mekan_en) || s.mekan || '';
+  // Adres sözlüğünde Türkçe ad anahtar; İngilizce sayfada da onunla aranır.
+  const bilgi = s.mekan ? MEKAN_ADRES[s.mekan] : undefined;
+  if (!bilgi) {
+    return {
+      '@type': 'Place',
+      name: ad,
+      ...(s.sehir && {
+        address: { '@type': 'PostalAddress', addressLocality: s.sehir, addressCountry: 'TR' },
+      }),
+    };
+  }
+  return {
+    '@type': 'Place',
+    name: ad,
+    ...(bilgi.telefon && { telephone: bilgi.telefon }),
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: bilgi.sokak,
+      addressLocality: bilgi.ilce,
+      addressRegion: bilgi.sehir,
+      addressCountry: 'TR',
+    },
+  };
+}
+
+function etkinlik(s: SergiDurumlu) {
+  const ad = (dil === 'tr' ? s.baslik : s.baslik_en) || s.baslik;
+  const tarih = dil === 'tr' ? s.tarih : s.tarih_en;
+  const mekanAdi = (dil === 'tr' ? s.mekan : s.mekan_en) || '';
+
+  // Nottan yalnızca ilk parçayı (açılış bilgisi) al. Gerisi adres ve telefon;
+  // ikisi de location altında zaten yapısal olarak veriliyor, tekrarlamak
+  // açıklamayı uzatmaktan başka işe yaramıyor.
+  const notu = ((dil === 'tr' ? s.not : s.not_en) || '').split(' · ')[0].trim();
+
+  // "İlknur Gürcan'ın katıldığı İlknur Gürcan Kişisel Sergisi" olmasın:
+  // sergi adı sanatçının adını zaten içeriyorsa başa isim eklenmez.
+  const adSanatciyiIceriyor = /İlknur Gürcan/i.test(ad);
+  const giris = dil === 'tr'
+    ? (adSanatciyiIceriyor ? ad : `İlknur Gürcan'ın katıldığı ${ad}`)
+    : (adSanatciyiIceriyor ? ad : `${ad}, featuring work by İlknur Gürcan`);
+
+  return {
+    '@type': 'ExhibitionEvent',
+    '@id': `${sergilerYolu}#${s.baslangic}`,
+    name: ad,
+    startDate: s.baslangic,
+    // Bitiş yoksa tek günlük sayılır — sergiDurumu() ile aynı kural.
+    endDate: s.bitis || s.baslangic,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: yer(s),
+    performer: sanatci,
+    url: sergilerYolu,
+    image: `${SITE}/og-image.jpg`,
+    description: `${giris}. ${tarih}, ${mekanAdi}${s.sehir ? `, ${s.sehir}` : ''}.`
+      + `${notu ? ` ${notu}.` : ''}`,
+  };
+}
+
+// Tarihi kesin olmayan kayıt Event olamaz; baslangic yoksa atlanır.
+const etkinlikler = sergiler.filter(s => s.baslangic).map(etkinlik);
+
+const sema = etkinlikler.length === 1
+  ? { '@context': 'https://schema.org', ...etkinlikler[0] }
+  : { '@context': 'https://schema.org', '@graph': etkinlikler };
+---
+
+{etkinlikler.length > 0 && (
+  <script type="application/ld+json" set:html={JSON.stringify(sema)} is:inline />
+)}

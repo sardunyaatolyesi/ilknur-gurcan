@@ -1,14 +1,41 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { devamEdenSergiler, yaklasanSergiler, gecmisSergiler } from '../utils/sergiler';
+import SergiSema from '../components/SergiSema.astro';
+import {
+  devamEdenSergiler, yaklasanSergiler, gecmisSergiler,
+  gundemdekiSergiler, oneCikanSergi,
+} from '../utils/sergiler';
+import { eserler } from '../data/eserler';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// Başlık ve açıklama güncel sergiye göre değişir. Genel bir "Sergiler"
+// başlığı, arama sonucunda da paylaşım önizlemesinde de serginin olup
+// olmadığını söylemiyordu.  Sergi bitince kendiliğinden eskisine döner.
+const baslikMetni = oneCikanSergi
+  ? `${oneCikanSergi.baslik}, ${oneCikanSergi.donem} — İlknur Gürcan Sergileri`
+  : 'Sergiler — İlknur Gürcan';
+
+const aciklama = oneCikanSergi
+  ? `İlknur Gürcan — ${oneCikanSergi.baslik}, ${oneCikanSergi.tarih}`
+    + `${oneCikanSergi.mekan ? `, ${oneCikanSergi.mekan}` : ''}`
+    + `${oneCikanSergi.sehir ? `, ${oneCikanSergi.sehir}` : ''}.`
+    + ' Sanatçının yaklaşan ve geçmiş sergileri.'
+  : "İlknur Gürcan'ın yaklaşan ve geçmiş sergileri, katıldığı fuar, festival ve çalıştaylar.";
+
+// Paylaşım görseli: hero işaretli ilk eser. Sergi ile eser arasında veride
+// bir bağ yok, o yüzden sergiye ait belirli bir tabloyu seçemiyoruz; hero'lar
+// İlknur Hanım'ın öne çıkardığı eserler olduğu için makul ve kendiliğinden
+// güncellenen bir seçim.
+const kapakGorseli = eserler.find(e => e.hero)?.ana_fotograf;
 ---
 
 <Layout
-  title="Sergiler — İlknur Gürcan"
-  description="İlknur Gürcan'ın yaklaşan ve geçmiş sergileri, katıldığı fuar, festival ve çalıştaylar."
+  title={baslikMetni}
+  description={aciklama}
+  image={kapakGorseli}
 >
+  <SergiSema sergiler={gundemdekiSergiler} dil="tr" />
 
   <!-- Başlık -->
   <section class="max-w-7xl mx-auto px-6 pt-16 pb-10">
