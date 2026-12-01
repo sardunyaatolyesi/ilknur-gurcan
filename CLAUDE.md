@@ -82,10 +82,51 @@ tarihin 300 günden fazla kayması (yıl hatası imzası), boş tarih. Sergileri
 slug'ı yok; fark başlık anahtarıyla çıkarılıyor, başlık değişirse
 "çıkarıldı + yeni" olarak görünür.
 
+Excel dosya yapısı (`excel_filtre_kontrolu()`, her çalışmada): otomatik filtre
+aralığı tüm sütunları ve veri bloğunun tamamını kapsıyor mu? Kapsamıyorsa
+yayınlamayı durdurur. Bkz. **Excel'de otomatik filtre tuzağı**.
+
 Çıkış kodları: **0** değişiklik yok · **10** değişiklik var, kontroller geçti
 (onay bekler) · **20** kontrol takıldı · **1** hata. *(Eskiden bir de 15 vardı:
 "değişikliğin tek sebebi takvimin ilerlemesi". Sergi durumu artık üretilen
 dosyada yazmadığı için takvim ilerlemesi dosyayı değiştirmiyor; kod kaldırıldı.)*
+
+### Excel'de otomatik filtre tuzağı
+
+**Kaynak Excel'e satır veya sütun ekleyen her betik, otomatik filtre aralığını
+da genişletmek zorundadır.** `openpyxl.insert_rows()` bunu yapmaz.
+
+1 Aralık 2026'da Eserler.xlsx'e 10 satır eklendi, filtre aralığı A1:N46'da
+kaldı. Dosya 16 sütunlu: O (İngilizce İsim) ve P (Açıklama) zaten aralığın
+dışındaydı. Sayfa 'Resim Adı'na göre sıralanınca A–N birlikte taşındı, O–P
+yerinde kaldı; 45 eserin 43'ünde İngilizce isim ve açıklama başka esere
+kaydı. Excel uyarı vermedi.
+
+`haftalik-kontrol.py` içindeki `excel_filtre_kontrolu()` artık bunu her hafta
+denetliyor ve bulursa yayınlamayı durduruyor. Doğru aralık: A1'den, başlığı
+olan son sütuna ve **ilk tamamen boş satırdan önceki** son satıra kadar —
+dosyaların altındaki "Kategori seçenekleri: …" gibi açıklama satırları
+aralığa girmemeli.
+
+### Excel okurken data_only tuzağı
+
+`Eserler.xlsx` A sütunu eskiden `=HYPERLINK(...)` formülü içeriyordu.
+Formül hücresinin değeri yalnızca Excel hesapladığında önbellekte bulunur:
+
+- `load_workbook(p, data_only=True)` → `'Resim1'` (önbellekteki değer)
+- `load_workbook(p)` → `'=HYPERLINK(...)'` (formülün kendisi)
+
+Ve **data_only ile açılmış bir dosya kaydedilirse bütün formüller silinir.**
+Aynı gün bu da bir veri kaybına yol açtı. İki önlem alındı:
+
+1. A sütunundaki köprüler formülden çıkarılıp Excel'in kendi köprü özelliğine
+   taşındı (`cell.hyperlink`). Hücrede artık düz metin var; iki okuma biçimi
+   de aynı sonucu veriyor.
+2. Excel'e yazan betikler **değeri `data_only=True` kopyadan okur, yazmayı
+   formül kopyasına yapar** ve yalnızca formül kopyasını kaydeder.
+
+Köprüler `%OneDrive%/Documents/İlknur/Resimler/WebSayfasıResimler/` klasörünü
+gösterir. Klasör yeniden adlandırılırsa 55 köprünün hepsi güncellenmeli.
 
 ### Sergi durumu her DERLEMEDE hesaplanır
 

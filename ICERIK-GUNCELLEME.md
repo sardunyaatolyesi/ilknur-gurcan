@@ -87,6 +87,28 @@ Eserlerin tek kaynağı OneDrive'daki `WebSitesi\Eserler.xlsx` dosyasıdır.
 Site verisi (`src/data/eserler.ts`) bu dosyadan **otomatik üretilir**;
 o dosyayı elle düzenlemeyin, yaptığınız değişiklik bir sonraki üretimde silinir.
 
+> ### ⚠ Sıralama yaparken dikkat
+>
+> **1 Aralık 2026'da başımıza geldi:** filtre oku ile sıralama yapıldığında
+> sayfanın bir kısmı taşındı, İngilizce İsim ve Açıklama sütunları yerinde
+> kaldı. 45 eserin 43'ünde açıklama ve İngilizce isim başka esere kaydı.
+> Excel hiçbir uyarı vermedi. Düzeltildi ve bir daha olmaması için önlem
+> alındı, ama şunları bilmekte fayda var:
+>
+> - Sıralamadan önce **filtre okunun en sağdaki sütunda da olduğundan**
+>   emin olun. Yoksa aralık eksik demektir; sıralamayın, haber verin.
+> - Yeni satırları **mevcut satırların hemen altına** ekleyin; aradaki
+>   boşluğun altına değil. Excel aralığı ancak bitişik satırlarda genişletir.
+> - Haftalık kontrol artık her pazartesi bu aralığı denetliyor ve bozuksa
+>   yayınlamayı durdurup size haber veriyor.
+>
+> Bir şeyin karıştığından şüphelenirseniz: dosyayı **kaydetmeden kapatın**
+> ve söyleyin. OneDrive sürüm geçmişinden eski hâli geri alınabilir.
+
+**A sütunundaki eser adına tıklayınca fotoğrafı açılır.** Bu bağlantılar
+`OneDrive\Documents\İlknur\Resimler\WebSayfasıResimler\` klasörünü gösterir;
+klasörün adı değişirse bağlantıların da güncellenmesi gerekir.
+
 ### Excel sütunları
 
 | Sütun | Açıklama |

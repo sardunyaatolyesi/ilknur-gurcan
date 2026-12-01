@@ -49,7 +49,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from kaynak import resimler_klasoru   # aynı klasördeki yardımcı
+from kaynak import excel_yolu, resimler_klasoru   # aynı klasördeki yardımcı
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -427,6 +427,84 @@ def kontroller(onceki: dict[str, dict], simdiki: dict[str, dict]) -> list[str]:
 
 
 # --------------------------------------------------------------------------
+# 2b. Excel dosya yapısı
+# --------------------------------------------------------------------------
+
+def excel_filtre_kontrolu() -> list[str]:
+    """
+    Kaynak Excel dosyalarında otomatik filtre aralığı TÜM veriyi kapsıyor mu?
+
+    NEDEN VAR: 1 Aralık 2026'da Eserler.xlsx'te filtre aralığı A1:N46 idi;
+    O (İngilizce İsim) ve P (Açıklama) sütunları ile 47'den sonraki satırlar
+    dışarıda kalıyordu. Sayfa 'Resim Adı'na göre sıralanınca A-N birlikte
+    taşındı, O-P yerinde kaldı: 45 eserin 43'ünde İngilizce isim ve açıklama
+    başka esere kaydı. Hiçbir uyarı çıkmadı, fark edilmesi tesadüf oldu.
+
+    Aralık iki şekilde eskiyebiliyor:
+      - Excel'de sütun eklenir ve aralık genişletilmez
+      - Betikle satır eklenir (openpyxl insert_rows filtre aralığını
+        güncellemez) -- yukarıdaki olayın asıl sebebi buydu
+
+    Bu kontrol veriye değil dosyanın biçimine bakıyor, ama sessiz veri
+    bozulmasına yol açabildiği için yayınlamayı durduracak kadar önemli.
+    """
+    try:
+        import openpyxl
+    except ImportError:
+        return ["openpyxl kurulu değil; Excel filtre aralığı kontrol edilemedi."]
+
+    uyari: list[str] = []
+    for dosya in ("Eserler.xlsx", "Sergiler.xlsx"):
+        try:
+            yol = excel_yolu(dosya, KOK)
+            ws = openpyxl.load_workbook(yol, data_only=True).active
+        except SystemExit:
+            uyari.append(f"{dosya} bulunamadı; filtre aralığı kontrol edilemedi.")
+            continue
+        except PermissionError:
+            uyari.append(f"{dosya} açık görünüyor; filtre aralığı kontrol edilemedi.")
+            continue
+
+        ref = ws.auto_filter.ref
+        if not ref:
+            continue                      # filtre hiç yok: sıralama riski de yok
+
+        # Başlığı olan son sütun.
+        sutun = max((c for c in range(1, ws.max_column + 1)
+                     if ws.cell(row=1, column=c).value), default=1)
+
+        # Veri bloğu: 2. satırdan başlayıp İLK TAMAMEN BOŞ SATIRDA biter.
+        # "dolu son satır" demek yanlış olurdu: bu dosyaların altında, araya
+        # boş satır bırakılmış "Kategori seçenekleri: ..." gibi açıklama
+        # satırları var ve onlar filtreye girmemeli.
+        satir = 1
+        for r in range(2, ws.max_row + 1):
+            if all(ws.cell(row=r, column=c).value in (None, "")
+                   for c in range(1, sutun + 1)):
+                break
+            satir = r
+
+        from openpyxl.utils import range_boundaries, get_column_letter
+        _, _, son_sutun, son_satir = range_boundaries(ref)
+        if son_sutun < sutun or (son_satir or 0) < satir:
+            gerekli = f"A1:{get_column_letter(sutun)}{satir}"
+            eksikler = []
+            if son_sutun < sutun:
+                eksikler.append(f"{get_column_letter(son_sutun + 1)}-"
+                                f"{get_column_letter(sutun)} sütunları")
+            if (son_satir or 0) < satir:
+                eksikler.append(f"{(son_satir or 0) + 1}-{satir} satırları")
+            uyari.append(
+                f"{dosya}: otomatik filtre aralığı {ref}, olması gereken {gerekli}. "
+                f"{' ve '.join(eksikler)} dışarıda kalıyor. Bu dosyada sıralama "
+                f"yapılırsa dışarıdaki hücreler yerinde kalır ve satırlar birbirine "
+                f"karışır (1 Aralık 2026'da tam olarak bu oldu). Düzeltilmeden "
+                f"yayına alınmamalı."
+            )
+    return uyari
+
+
+# --------------------------------------------------------------------------
 # 3. Fiyatı eskimiş eserler
 # --------------------------------------------------------------------------
 
@@ -582,6 +660,15 @@ def main() -> int:
         else:
             print("  Tümü geçti.")
             sonuc = VAR
+
+    # --- Excel dosya yapısı (değişiklik olsun olmasın her zaman) ---
+    filtre_uyarilari = excel_filtre_kontrolu()
+    if filtre_uyarilari:
+        baslik("2b. Excel dosya yapısı")
+        for u in filtre_uyarilari:
+            print(f"  TAKILDI  {u}")
+        uyarilar = uyarilar + filtre_uyarilari
+        sonuc = TAKILDI
 
     # --- Fiyat eskimesi ---
     eskiyen, atlanan = eskimis_fiyatlar(simdiki)
