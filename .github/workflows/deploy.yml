@@ -5,6 +5,27 @@ on:
     branches: [main]
   workflow_dispatch:
 
+  # Günlük yeniden derleme.
+  #
+  # Neden: sergi durumu (yaklaşan / devam eden / geçmiş) derleme anında
+  # tarihten hesaplanıyor (src/utils/sergiler.ts). Site statik olduğu için
+  # tarih sınırı geçtiğinde yeniden derlenmesi gerekir. Önceden bunu yalnızca
+  # pazartesi çalışan yerel haftalık kontrol tetikliyordu; Cuma başlayan bir
+  # sergi, açılış gecesi ve ilk hafta sonu boyunca "Yaklaşan" görünüyordu.
+  #
+  # 21:20 UTC = 00:20 Türkiye saati. Durum Ankara'daki güne göre hesaplandığı
+  # için derleme Türkiye'de gün döndükten hemen sonra çalışıyor.
+  #
+  # Bu iş Excel'e DOKUNMAZ; yalnızca depodaki veriyi yeniden derler. Excel
+  # değişikliklerini hâlâ yerel haftalık kontrol yakalıyor
+  # (scripts/haftalik-kontrol.py, pazartesi 09:00).
+  #
+  # DİKKAT: GitHub, 60 gün boyunca hiç hareket görmeyen depolarda zamanlanmış
+  # iş akışlarını kendiliğinden devre dışı bırakır. Depoya düzenli commit
+  # geliyor; gelmezse Actions sekmesinden yeniden etkinleştirilmesi gerekir.
+  schedule:
+    - cron: '20 21 * * *'
+
 permissions:
   contents: read
   pages: write

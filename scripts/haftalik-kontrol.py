@@ -31,16 +31,21 @@ bırakılıyor. Commit'lenmesi yine yalnızca --yayinla ile olur.
 Çıkış kodları:
     0  değişiklik yok
    10  değişiklik var, kontroller geçti — onay bekliyor
-   15  değişikliğin tek sebebi takvimin ilerlemesi (sergi başladı/bitti).
-       Excel'de bir şey değişmemiş, onay aranmadan yayına alınabilir.
    20  değişiklik var ama mantık kontrolü takıldı
     1  hata
+
+SERGİ DURUMU ARTIK BURADA DEĞİL. Yaklaşan / devam eden / geçmiş ayrımı Astro
+derleme anında hesaplanıyor (src/utils/sergiler.ts) ve GitHub Actions her gün
+siteyi yeniden derliyor. Dolayısıyla takvimin ilerlemesi üretilen dosyayı
+değiştirmiyor; bu betik yalnızca Excel'de gerçekten değişen veriye bakıyor.
+(Eskiden 15 numaralı bir çıkış kodu vardı: "değişikliğin tek sebebi takvim".
+Artık öyle bir durum oluşmuyor, kod kaldırıldı.)
 """
 import argparse
 import re
 import subprocess
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from kaynak import resimler_klasoru   # aynı klasördeki yardımcı
@@ -57,7 +62,11 @@ VERI = ["src/data/eserler.ts", "src/data/sergiler.ts"]
 ESKIME_GUN = 90
 
 # Çıkış kodları
-YOK, VAR, TARIH, TAKILDI, HATA = 0, 10, 15, 20, 1
+YOK, VAR, TAKILDI, HATA = 0, 10, 20, 1
+
+# Türkiye yıl boyu UTC+3 (yaz saati yok). Durumu yalnızca rapor satırlarında
+# göstermek için kullanılıyor; karşılaştırmaya girmiyor.
+TURKIYE = timezone(timedelta(hours=3))
 
 
 # --------------------------------------------------------------------------
@@ -120,25 +129,25 @@ def eserleri_coz(kaynak: str) -> dict[str, dict]:
     return sonuc
 
 
+# Karşılaştırılan sergi alanları. 'durum' burada YOK: o tarihe bağlı, dosyada
+# yazmıyor ve yalnızca rapor satırlarında gösteriliyor.
+SERGI_ALANLARI = (("tur", "tür"), ("mekan", "mekan"), ("sehir", "şehir"),
+                  ("tarih", "tarih"), ("baslangic", "başlangıç"),
+                  ("bitis", "bitiş"), ("not", "not"))
+
+
 def sergileri_coz(kaynak: str) -> dict[str, dict]:
     """
     Üretilmiş sergiler.ts'i okur. Sergilerin slug'ı yok, anahtar olarak başlık
     kullanılıyor: başlık değişirse fark 'çıkarıldı + yeni' olarak görünür.
     Yanıltıcı değil, sadece ayrıntısız.
+
+    Dosya tek bir 'sergiler' dizisi içeriyor ve tarihten bağımsız; durum
+    buradan okunmuyor, 'baslangic'/'bitis' alanlarından hesaplanıyor.
     """
     sonuc: dict[str, dict] = {}
-    liste = ""
     for satir in kaynak.splitlines():
         s = satir.strip()
-        if s.startswith("export const devamEdenSergiler"):
-            liste = "devam ediyor"
-            continue
-        if s.startswith("export const yaklasanSergiler"):
-            liste = "yaklaşan"
-            continue
-        if s.startswith("export const gecmisSergiler"):
-            liste = "geçmiş"
-            continue
         if not s.startswith("{ baslik:"):
             continue
 
@@ -149,31 +158,52 @@ def sergileri_coz(kaynak: str) -> dict[str, dict]:
         b = alan("baslik")
         if not b:
             continue
-        sonuc[b] = {
-            "liste": liste,
-            "tur": alan("tur"),
-            "mekan": alan("mekan"),
-            "sehir": alan("sehir"),
-            "tarih": alan("tarih"),
-            "not": alan("not"),
-        }
+        kayit = {ad: alan(ad) for ad, _ in SERGI_ALANLARI}
+        kayit["baslik"] = b
+        kayit["durum"] = sergi_durumu(kayit["baslangic"], kayit["bitis"])
+        sonuc[b] = kayit
     return sonuc
+
+
+def sergi_durumu(baslangic: str, bitis: str) -> str:
+    """
+    'yaklaşan' | 'devam ediyor' | 'geçmiş' — yalnızca rapor satırları için.
+
+    Sitenin gösterdiği durum buradan gelmiyor; onu src/utils/sergiler.ts her
+    derlemede hesaplıyor. Kurallar o dosyadakiyle aynı tutulmalı.
+    """
+    if not baslangic:
+        return "geçmiş"
+    bugun = f"{datetime.now(TURKIYE).date():%Y-%m-%d}"
+    son = bitis or baslangic
+    if bugun < baslangic:
+        return "yaklaşan"
+    if bugun <= son:
+        return "devam ediyor"
+    return "geçmiş"
 
 
 def sergi_farki(onceki: dict[str, dict], simdiki: dict[str, dict]) -> list[str]:
     satirlar: list[str] = []
     for b in sorted(simdiki.keys() - onceki.keys()):
         e = simdiki[b]
-        satirlar.append(f"  YENİ      {b} ({e['liste']}) — {e['tarih']}")
+        satirlar.append(f"  YENİ      {b} ({e['durum']}) — {e['tarih']}")
     for b in sorted(onceki.keys() - simdiki.keys()):
         satirlar.append(f"  ÇIKARILDI {b} — Excel'de silinmiş ya da 'Gizle' yapılmış olabilir")
     for b in sorted(onceki.keys() & simdiki.keys()):
         a, y = onceki[b], simdiki[b]
-        for ad, etiket in (("liste", "liste"), ("tur", "tür"), ("mekan", "mekan"),
-                           ("sehir", "şehir"), ("tarih", "tarih"), ("not", "not")):
+        for ad, etiket in SERGI_ALANLARI:
             if a[ad] != y[ad]:
                 satirlar.append(f"  {etiket:9} {b}: {a[ad] or '—'} → {y[ad] or '—'}")
     return satirlar
+
+
+def gun_sayisi(iso: str) -> int | None:
+    """'2026-12-04' -> ordinal gün. Boş ya da bozuksa None."""
+    try:
+        return datetime.strptime(iso, "%Y-%m-%d").date().toordinal()
+    except ValueError:
+        return None
 
 
 def sergi_kontrolleri(onceki: dict[str, dict], simdiki: dict[str, dict]) -> list[str]:
@@ -183,50 +213,27 @@ def sergi_kontrolleri(onceki: dict[str, dict], simdiki: dict[str, dict]) -> list
         uyari.append(f"Sergi sayısı {len(onceki)} → {len(simdiki)}. Beşte birden fazlası "
                      f"kaybolmuş; Excel'de satır silinmiş ya da toplu 'Gizle' yapılmış olabilir.")
 
-    # Takvim ileri akar: yaklaşan → devam → geçmiş. Ters yöndeki her geçiş
-    # ancak Excel'de tarih değiştirilmişse olur ve büyük ihtimalle yıl hatasıdır.
-    sira = {"yaklaşan": 0, "devam ediyor": 1, "geçmiş": 2}
-    geri = [b for b in onceki.keys() & simdiki.keys()
-            if sira.get(simdiki[b]["liste"], 9) < sira.get(onceki[b]["liste"], 9)]
-    if geri:
-        uyari.append(f"Sergi takvimde geriye gitti: {', '.join(geri)}. "
-                     f"Tarih alanında yıl yanlış girilmiş olabilir.")
-
     for b, e in sorted(simdiki.items()):
         if not e["tarih"]:
             uyari.append(f"{b}: tarih alanı boş.")
 
+        # Bitiş başlangıçtan önce olamaz. Gün/ay karışması ya da yıl hatası.
+        bas, bit = gun_sayisi(e["baslangic"]), gun_sayisi(e["bitis"])
+        if bas is not None and bit is not None and bit < bas:
+            uyari.append(f"{b}: bitiş tarihi ({e['bitis']}) başlangıçtan ({e['baslangic']}) "
+                         f"önce. Excel'de gün/ay ya da yıl yanlış girilmiş olabilir.")
+
+    # Bir serginin tarihi yıl ölçeğinde kayıyorsa büyük ihtimalle yıl hatası.
+    # Eskiden bu, durum listeleri arası 'geriye gidiş' olarak yakalanıyordu;
+    # durum artık dosyada yazmadığı için doğrudan tarihe bakılıyor.
+    for b in sorted(onceki.keys() & simdiki.keys()):
+        for ad, etiket in (("baslangic", "başlangıç"), ("bitis", "bitiş")):
+            a, y = gun_sayisi(onceki[b][ad]), gun_sayisi(simdiki[b][ad])
+            if a is not None and y is not None and abs(y - a) > 300:
+                uyari.append(f"{b}: {etiket} tarihi {onceki[b][ad]} → {simdiki[b][ad]}. "
+                             f"Bir yıldan fazla kaymış; yıl yanlış girilmiş olabilir.")
+
     return uyari
-
-
-def sadece_tarih_gecisi(eser_ozet: list[str],
-                        onceki: dict[str, dict],
-                        simdiki: dict[str, dict]) -> bool:
-    """
-    Değişikliğin tek sebebi takvimin ilerlemesi mi?
-
-    Sergi durumu artık tarihten hesaplanıyor (sergiler-uret.py). Sergi bittiği
-    gün Excel'de hiçbir şey değişmemiş olsa da üretilen dosya değişir. Bu
-    durumda yayına almak güvenlidir: ortada yeni girilmiş bir veri yok,
-    dolayısıyla yanlış girilmiş olma ihtimali de yok.
-
-    Sergi eklenip çıkarılmışsa, herhangi bir alanı değişmişse ya da takvimde
-    geriye gidiş varsa False döner — o zaman insan bakmalı.
-    """
-    if eser_ozet or onceki.keys() != simdiki.keys():
-        return False
-
-    sira = {"yaklaşan": 0, "devam ediyor": 1, "geçmiş": 2}
-    ilerleyen = False
-    for b in onceki:
-        a, y = onceki[b], simdiki[b]
-        if any(a[ad] != y[ad] for ad in ("tur", "mekan", "sehir", "tarih", "not")):
-            return False
-        if a["liste"] != y["liste"]:
-            if sira.get(y["liste"], 9) <= sira.get(a["liste"], 9):
-                return False          # geriye gidiş: takvimle açıklanamaz
-            ilerleyen = True
-    return ilerleyen
 
 
 def fiyat_yaz(v) -> str:
@@ -446,16 +453,9 @@ def eskimis_fiyatlar(simdiki: dict[str, dict]) -> tuple[list[str], list[str]]:
 # --------------------------------------------------------------------------
 
 def yayinla(ozet: list[str], ekstra_yollar: list[str] | None = None) -> None:
-    # SERGI_BUGUN ile üretilmiş bir dosya sahte bir tarihe dayanır ve asla
-    # yayına girmemeli. sergiler-uret.py böyle bir dosyaya işaret bırakıyor.
-    for yol in VERI:
-        icerik = (KOK / yol).read_text(encoding="utf-8")
-        if "SAHTE TARIHLE URETILDI" in icerik:
-            print(f"DURDURULDU: {yol} sahte bir tarihle (SERGI_BUGUN) üretilmiş.")
-            print("Bu dosya yalnızca önizleme içindir. SERGI_BUGUN olmadan")
-            print("yeniden üretip tekrar deneyin.")
-            sys.exit(HATA)
-
+    # Not: eskiden burada 'SAHTE TARIHLE URETILDI' işareti aranıyordu.
+    # Üretilen dosyaya artık tarih gömülmediği için (durum derleme anında
+    # hesaplanıyor) önizleme amaçlı üretilmiş bir dosya diye bir şey yok.
     r = subprocess.run(["npm", "run", "build"], cwd=KOK, capture_output=True,
                        encoding="utf-8", errors="replace", shell=True)
     if r.returncode != 0:
@@ -537,12 +537,6 @@ def main() -> int:
             for u in uyarilar:
                 print(f"  TAKILDI  {u}")
             sonuc = TAKILDI
-        elif sadece_tarih_gecisi(eser_ozet, onceki_s, simdiki_s):
-            print("  Tümü geçti.")
-            print("\n  Değişikliğin tek sebebi takvimin ilerlemesi: Excel'de hiçbir şey")
-            print("  değişmemiş, yalnızca serginin durumu tarihe göre güncellenmiş.")
-            print("  Yanlış veri girme riski yok; onay aranmadan yayına alınabilir.")
-            sonuc = TARIH
         else:
             print("  Tümü geçti.")
             sonuc = VAR
@@ -572,9 +566,6 @@ def main() -> int:
         print("  Kontroller geçti, yayına alınıyor...")
         yayinla(ozet, kopya_yollari)
         return sonuc
-    elif sonuc == TARIH:
-        print("  Sergi takvimi ilerlemiş. Onay gerekmiyor, yayına alınabilir:")
-        print("  python scripts/haftalik-kontrol.py --yayinla")
     else:
         print("  Değişiklik yayına HAZIR ama alınmadı.")
         print("  Onaylıyorsanız:  python scripts/haftalik-kontrol.py --yayinla")

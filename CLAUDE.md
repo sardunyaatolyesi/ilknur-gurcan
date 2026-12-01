@@ -33,7 +33,10 @@ Arayüz metinleri Türkçe ve İngilizce.
 ### Veri akışı
 
 ```
-Eserler.xlsx  →  scripts/eserler-uret.py  →  src/data/eserler.ts
+Eserler.xlsx   →  scripts/eserler-uret.py   →  src/data/eserler.ts
+Sergiler.xlsx  →  scripts/sergiler-uret.py  →  src/data/sergiler.ts
+                                                    ↓
+                              src/utils/sergiler.ts (durumu derlemede hesaplar)
 ```
 
 Kaynak Excel dosyaları **depoda değil, OneDrive'da**:
@@ -74,29 +77,47 @@ verilmese bile geri alınmaz, çünkü Excel'in aksine yeniden üretilebilir bir
 çıktı değildir. Commit'lenmesi yine yalnızca `--yayinla` ile olur.
 
 Sergi kontrolleri (`sergi_kontrolleri()`): sergi sayısında %20'den fazla düşüş
-(toplu `Gizle` ya da silinmiş satır), takvimde geriye gidiş (tarihte yıl
-hatası), boş tarih. Sergilerin slug'ı yok; fark başlık anahtarıyla çıkarılıyor,
-başlık değişirse "çıkarıldı + yeni" olarak görünür.
+(toplu `Gizle` ya da silinmiş satır), bitişin başlangıçtan önce olması, bir
+tarihin 300 günden fazla kayması (yıl hatası imzası), boş tarih. Sergilerin
+slug'ı yok; fark başlık anahtarıyla çıkarılıyor, başlık değişirse
+"çıkarıldı + yeni" olarak görünür.
 
-**Çıkış kodu 15** (`sadece_tarih_gecisi()`): değişikliğin tek sebebi takvimin
-ilerlemesi — sergi durumu tarihten hesaplandığı için Excel değişmese de dosya
-değişir. Yeni girilmiş veri olmadığından onay aranmaz, görev doğrudan yayınlar.
-Excel'de gerçek bir değişiklik varsa ya da takvimde geriye gidiş görülürse
-bu koda düşmez.
+Çıkış kodları: **0** değişiklik yok · **10** değişiklik var, kontroller geçti
+(onay bekler) · **20** kontrol takıldı · **1** hata. *(Eskiden bir de 15 vardı:
+"değişikliğin tek sebebi takvimin ilerlemesi". Sergi durumu artık üretilen
+dosyada yazmadığı için takvim ilerlemesi dosyayı değiştirmiyor; kod kaldırıldı.)*
 
-### Sergi durumu tarihten hesaplanır
+### Sergi durumu her DERLEMEDE hesaplanır
 
-`sergi_durumu()` (sergiler-uret.py): yaklaşan / devam / geçmiş. Excel'in
-`Durum` sütunu **okunmuyor** (uyuşmazlık yalnızca bildiriliyor). Çıktı üç
-dizi: `devamEdenSergiler`, `yaklasanSergiler`, `gecmisSergiler`; her kayıtta
-ayrıca `durum` alanı var.
+**`src/data/sergiler.ts` tarihten bağımsızdır** — hangi gün üretilirse aynı
+çıkar. Tek bir `sergiler` dizisi ve her kayıtta `baslangic` / `bitis` ISO
+tarihleri bulunur; Excel satır sırasını korur.
 
-`SERGI_BUGUN=YYYY-AA-GG` ortam değişkeni referans günü değiştirir (önizleme ve
-test için). Böyle üretilen dosyaya `SAHTE TARIHLE URETILDI` işareti bırakılır;
-`haftalik-kontrol.py` bu işareti görürse yayınlamayı reddeder. **Bu koruma,
-önizleme için üretilmiş bir dosyanın kazara commit'lenip yayına gitmesi
-üzerine eklendi** — SERGI_BUGUN kullandıktan sonra mutlaka değişkensiz
-yeniden üretin.
+Durumu `src/utils/sergiler.ts` hesaplar (`sergiDurumu()`) ve sayfaların
+kullandığı `devamEdenSergiler` / `yaklasanSergiler` / `gecmisSergiler`
+listelerini oradan üretir. **Sayfalar durumu bu dosyadan alır, `src/data`'dan
+değil.** Excel'in `Durum` sütunu okunmuyor (uyuşmazlık yalnızca üretim
+betiğinin konsol çıktısında bildiriliyor).
+
+"Bugün" her iki tarafta da **Türkiye saatiyle** belirlenir (TS'de
+`Intl` + `Europe/Istanbul`, Python'da sabit UTC+3 — Türkiye'de yaz saati yok).
+Derlemenin nerede yapıldığı önemli olmamalı: GitHub Actions UTC'de, Burak'ın
+bilgisayarı zaman zaman ABD saat diliminde çalışıyor.
+
+**Neden derleme anında:** site statik. Durum veri dosyasına gömülürse,
+değişmesi için birinin Excel'i okuyup yeniden üretmesi ve yayına alması gerekir;
+bunu tetikleyen tek şey pazartesi haftalık kontrolüydü. Aralık 2026 Yılbaşı
+Sergisi Cuma başlıyordu — site açılış gecesi ve ilk hafta sonu boyunca
+"Yaklaşan" diyecekti. Artık GitHub Actions her gün yeniden derliyor
+(bkz. **Yayın**) ve kimsenin bilgisayarı açık olmak zorunda değil.
+
+`SERGI_BUGUN=YYYY-AA-GG` ile başka bir güne göre önizlenebilir:
+
+    SERGI_BUGUN=2026-12-05 npm run build
+
+Yalnızca derleme anında okunur; **üretilen `.ts` dosyasını etkilemez**, o
+yüzden kazara commit'lenecek "sahte" bir veri dosyası artık oluşmuyor.
+(Eski `SAHTE TARIHLE URETILDI` koruması bu yüzden kaldırıldı.)
 
 Fiyat geçmişi ayrı bir dosyada tutulmaz; `eserler.ts`'in git geçmişinden
 çıkarılır. Deponun başlangıcı (2026-08-24) öncesi bilinmediği için o tarihe
@@ -139,6 +160,13 @@ Zamanlanmış görev: `sardunya-haftalik-kontrol`, pazartesi 09:00, yerelde çal
 
 GitHub Pages + Actions. `main` dalına push → otomatik yayın (2–3 dk).
 Alan adı `ilknurgurcan.com`, DNS Cloudflare'de.
+
+**Günlük yeniden derleme:** `.github/workflows/deploy.yml` içinde
+`schedule: cron: '20 21 * * *'` (= 00:20 Türkiye saati). Sergi durumu derleme
+anında hesaplandığı için gereklidir; bu olmadan tarih sınırı geçtiğinde site
+eski durumda kalır. Depoyu değiştirmez, yalnızca yeniden derler.
+*GitHub, 60 gün hiç hareket görmeyen depolarda zamanlanmış iş akışlarını
+devre dışı bırakır; öyle olursa Actions sekmesinden yeniden etkinleştirin.*
 
 - `astro.config.mjs` içinde `site` **doğru olmalı**; sitemap ve mutlak URL'ler
   buna dayanır. `base` ayarı yok (site kök dizinde).

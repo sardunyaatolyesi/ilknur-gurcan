@@ -56,11 +56,15 @@ Yayına almadan önce ayrıca birkaç mantık kontrolünden geçer:
 | Eserler için | Sergiler için |
 | :-- | :-- |
 | Eser sayısı aniden düştü mü | Sergi sayısı aniden düştü mü |
-| Çok sayıda eser satıştan satışa döndü mü | Geçmiş bir sergi yeniden "yaklaşan" oldu mu |
-| Bir fiyat üç kattan fazla değişti mi | Tarih alanı boş kalmış mı |
-| Hero veya seçili eser kalmadı mı | |
+| Çok sayıda eser satıştan satışa döndü mü | Bitiş tarihi başlangıçtan önce mi |
+| Bir fiyat üç kattan fazla değişti mi | Bir tarih bir yıldan fazla kaydı mı |
+| Hero veya seçili eser kalmadı mı | Tarih alanı boş kalmış mı |
 
 Şüpheli bir şey görürse yayınlamaz, size söyler.
+
+> Bu görev **sergi durumuyla ilgilenmez.** Yaklaşan / devam eden / geçmiş
+> ayrımını site her gece kendi güncelliyor (bkz. [Sergiler](#sergiler)).
+> Haftalık kontrol yalnızca Excel'de sizin değiştirdiğiniz veriye bakar.
 
 > Görev yalnızca **Claude uygulaması açıkken** çalışır. Pazartesi kapalıysa,
 > uygulamayı açtığınızda çalışır.
@@ -147,11 +151,16 @@ kendiliğinden hesaplanır**:
 Excel'deki **"Durum" sütunu artık okunmuyor.** Silmeyin — betik, sizin
 yazdığınızla hesapladığını karşılaştırıp uyuşmazsa haber veriyor.
 
-> **Neden kendiliğinden güncellenmiyor?** Site statik: sayfalar önceden
-> üretilip yayınlanıyor. Sergi bittiği gün sitenin yeniden üretilmesi gerekir.
-> Haftalık kontrol bunu yakalar ve **onay sormadan** yayına alır — Excel'de bir
-> şey değişmediği, sadece takvim ilerlediği için. Yani bir sergi bittiğinde
-> sitede en fazla bir hafta eski görünebilir.
+"Bugün"ün hangi gün olduğu **Türkiye saatine göre** belirlenir — siz ya da
+site nerede olursanız olun.
+
+> **Ne zaman güncellenir?** Site her gece **00:20'de (Türkiye saati)**
+> kendiliğinden yeniden üretiliyor. Yani bir sergi başladığı ya da bittiği gün
+> sitede doğru görünür; bilgisayarınızın açık olması gerekmez.
+>
+> *Aralık 2026'ya kadar bunu yalnızca pazartesi çalışan haftalık kontrol
+> yapıyordu. Yılbaşı Sergisi Cuma başlayınca fark edildi: site açılış gecesi ve
+> ilk hafta sonu boyunca "Yaklaşan" diyecekti. Artık günlük çalışıyor.*
 
 `src/data/sergiler.ts` bundan otomatik üretilir; elle düzenlemeyin.
 
@@ -166,16 +175,27 @@ yazdığınızla hesapladığını karşılaştırıp uyuşmazsa haber veriyor.
 | **Başlangıç Tarihi** | `11.12.2026` biçiminde, ya da yalnızca yıl: `2018` |
 | Bitiş Tarihi | Aynı biçim; tek günlükse boş bırakın |
 | Dönem (kısa) | `2011–12` gibi yıl aralıkları için |
-| **Durum** | `Yaklaşan` veya `Geçmiş` |
-| Notlar | Ödül gibi ek bilgi; sitede altın renkli görünür |
+| **Durum** | `Yaklaşan` veya `Geçmiş` — okunmuyor, yalnızca karşılaştırılıyor |
+| Notlar | Açılış saati, adres, telefon, ödül… Sitede altın renkli görünür |
 | **Göster/Gizle** | `Gizle` yazarsanız sergi listeye çıkmaz |
+
+**Notlar sütunu** artık yaklaşan ve devam eden sergi kartlarında da görünüyor
+(önceden yalnızca geçmiş sergilerde çıkıyordu). Yılbaşı Sergisi'nde şöyle
+kullanıldı:
+
+    Açılış: 4 Aralık Cuma, 18.00 · Yıldızevler Mah. 724. Cadde 1/A, Çankaya · 0532 793 00 17
+
+Ayraç olarak ` · ` kullanın; uzun metin kartta kendiliğinden alt satıra geçer.
+İngilizce sayfada görünmesi için karşılığının `scripts/sergiler-uret.py`
+içindeki `NOT_EN` sözlüğüne eklenmesi gerekir — eklenmezse betik uyarı basar
+ve İngilizce sayfada Türkçesi görünür.
 
 ### Sık yapılan işler
 
-**Yeni sergi:** Satır ekleyin, `Durum` sütununa `Yaklaşan` yazın.
+**Yeni sergi:** Satır ekleyin, tarihleri yazın. Durum tarihten hesaplanır.
 
-**Sergi bitti:** `Durum` sütununu `Geçmiş` yapın. Sayfada otomatik olarak
-üst bölümden alt listeye geçer.
+**Sergi bitti:** Hiçbir şey yapmanız gerekmez — bitiş tarihi geçtiği gece
+site kendiliğinden güncellenir ve sergi alt listeye iner.
 
 **Listeyi sadeleştirme:** `Göster/Gizle` sütununa `Gizle` yazın. Kayıt Excel'de
 kalır, sitede görünmez. Şu an 9 karma sergi bu şekilde gizli; sayfada bunun

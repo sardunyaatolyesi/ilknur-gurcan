@@ -12,11 +12,21 @@ Yerini scripts/kaynak.py çözer; eski konum (deponun bir üstü) da destekleniy
 
 'Göster/Gizle' sütunu 'Gizle' olan sergiler siteye çıkmaz; yalnızca sayılır
 ve sayfada "çok sayıda karma sergi" ifadesiyle temsil edilir.
+
+ÜRETİLEN DOSYA TARİHTEN BAĞIMSIZDIR. Her kayda 'baslangic' ve 'bitis' ISO
+tarihleri yazılır; yaklaşan / devam eden / geçmiş ayrımını src/utils/sergiler.ts
+her Astro derlemesinde yeniden hesaplar.
+
+Önceden durum burada hesaplanıp dosyaya gömülüyordu. Sorun şuydu: site statik
+olduğu için durumun değişmesi bir yayın gerektiriyordu, yayını tetikleyen tek
+şey ise pazartesi haftalık kontrolüydü. Sergi Cuma başlarsa site üç gün
+"Yaklaşan" diyordu. Artık GitHub Actions her gün yeniden derliyor ve kimsenin
+bilgisayarı açık olmak zorunda değil.
 """
 import os
 import re
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from kaynak import excel_yolu   # aynı klasördeki yardımcı
@@ -76,11 +86,16 @@ MEKAN_EN = {
     "UKKSA": "UKKSA",
 }
 
-NOT_EN = {"Mansiyon Ödülü": "Honourable Mention"}
+NOT_EN = {
+    "Mansiyon Ödülü": "Honourable Mention",
+    "Açılış: 4 Aralık Cuma, 18.00 · Yıldızevler Mah. 724. Cadde 1/A, Çankaya · 0532 793 00 17":
+        "Opening: Friday 4 December, 18.00 · Yıldızevler Mah. 724. Cadde 1/A, Çankaya · "
+        "+90 532 793 00 17",
+}
 
-# SERGI_BUGUN ile uretilen dosyaya birakilan isaret. haftalik-kontrol.py
-# bu satiri gorurse yayinlamayi reddeder.
-SAHTE_ISARET = "SAHTE TARIHLE URETILDI"
+# Türkiye 2016'dan beri yıl boyu UTC+3; yaz saati uygulaması yok. Sabit ofset
+# kullanmak zoneinfo/tzdata bağımlılığından kurtarıyor ve sonuç aynı.
+TURKIYE = timezone(timedelta(hours=3))
 
 
 def q(s: str) -> str:
@@ -98,7 +113,6 @@ def tarih_coz(deger, satir, alan):
         return deger.day, deger.month, deger.year
     # Excel tarihi seri sayı olarak saklamış olabilir (hücre biçimi 'Genel' ise)
     if isinstance(deger, (int, float)) and 20000 < deger < 80000:
-        from datetime import timedelta
         d = datetime(1899, 12, 30) + timedelta(days=int(deger))
         print(f"  NOT: satır {satir}, {alan} seri sayı olarak saklanmış "
               f"({int(deger)}) → {d:%d.%m.%Y}. Hücre biçimi tarih yapılabilir.")
@@ -140,17 +154,25 @@ def tam_tarih(bas, bit, dil):
     return f"{bd} {aylar[ba-1]} {by}{ayrac}{ed} {aylar[ea-1]} {ey}"
 
 
-def bugun_kabul() -> date:
-    """
-    Hesaplamada kullanılacak 'bugün'.
+def iso(t) -> str:
+    """(4, 12, 2026) -> '2026-12-04'. Gün/ay yoksa boş döner (eski kayıtlar)."""
+    if not t or not t[0]:
+        return ""
+    return f"{t[2]:04d}-{t[1]:02d}-{t[0]:02d}"
 
-    SERGI_BUGUN ortam değişkeni verilirse (YYYY-AA-GG) onu kullanır. İki işe
-    yarıyor: sergi bittiğinde sitenin nasıl görüneceğine önden bakmak, ve bu
-    davranışı test edebilmek. Normal kullanımda ayarlanmaz.
+
+def bugun_turkiye() -> date:
+    """
+    Türkiye'deki bugün.
+
+    SERGI_BUGUN ortam değişkeni verilirse (YYYY-AA-GG) onu kullanır — aşağıdaki
+    rapor satırlarını test edebilmek için. Üretilen dosyanın içeriğini
+    ETKİLEMEZ; durum artık Astro derleme anında hesaplanıyor
+    (src/utils/sergiler.ts).
     """
     s = os.environ.get("SERGI_BUGUN", "").strip()
     if not s:
-        return date.today()
+        return datetime.now(TURKIYE).date()
     try:
         return datetime.strptime(s, "%Y-%m-%d").date()
     except ValueError:
@@ -159,17 +181,15 @@ def bugun_kabul() -> date:
 
 def sergi_durumu(bas, bit) -> str:
     """
-    Serginin durumunu TARİHTEN hesaplar: 'yaklasan' | 'devam' | 'gecmis'.
+    'yaklasan' | 'devam' | 'gecmis' — YALNIZCA bu betiğin konsol raporu ve
+    Excel'deki 'Durum' sütunuyla uyuşmazlık uyarısı için.
 
-    Excel'deki 'Durum' sütunu artık okunmuyor. Elle yazılan bir kelimeye
-    bakmak, sergi bittikten sonra da sitede "Yaklaşan" görünmesi demekti.
+    Sitenin kullandığı durum buradan GELMİYOR. Üretilen sergiler.ts tarihten
+    bağımsızdır; durumu src/utils/sergiler.ts her derlemede yeniden hesaplar.
+    Böylece GitHub Actions'taki günlük derleme, kimsenin bilgisayarı açık
+    olmasa da sergi durumunu güncel tutuyor.
 
-    DİKKAT: Site statik üretiliyor; buradaki "bugün" sayfanın DERLENDİĞİ
-    gündür, ziyaretçinin takvimi değil. Tarih sınırı geçtiğinde site yeniden
-    derlenmelidir — bunu haftalık kontrol görevi yakalar
-    (scripts/haftalik-kontrol.py).
-
-    Kurallar:
+    Kurallar (TS tarafındaki sergiDurumu() ile aynı):
       - Yalnızca yıl yazılmışsa (2018, eski kayıtların tamamı) → geçmiş
       - Bitiş boşsa tek günlük sayılır, bitiş = başlangıç
     """
@@ -177,7 +197,7 @@ def sergi_durumu(bas, bit) -> str:
         return "gecmis"
     baslangic = date(bas[2], bas[1], bas[0])
     bitis = date(bit[2], bit[1], bit[0]) if (bit and bit[0]) else baslangic
-    bugun = bugun_kabul()
+    bugun = bugun_turkiye()
     if bugun < baslangic:
         return "yaklasan"
     if bugun <= bitis:
@@ -207,7 +227,10 @@ def main() -> int:
 
     oku = lambda r, ad: (ws.cell(row=r, column=sut[ad]).value if ad in sut else None)
 
-    yaklasan, devam, gecmis = [], [], []
+    # Tek liste, Excel satır sırasında. Yaklaşan/devam/geçmiş ayrımını ve
+    # sıralamayı TS tarafı yapıyor; burada yapılsa dosya tarihe bağlı olurdu.
+    kayitlar: list[dict] = []
+    sayim = {"yaklasan": 0, "devam": 0, "gecmis": 0}
     gizli = {}
     uyusmayan = []          # Excel'deki 'Durum' ile hesaplanan durum farklıysa
 
@@ -246,12 +269,17 @@ def main() -> int:
             "donem": donem(bas, "tr"),
             "donem_en": donem(bas, "en"),
             "yil": yil,
+            # Durumun tek kaynağı bu iki alan. Boşsa (eski, yalnızca yıllı
+            # kayıtlar) TS tarafı geçmiş sayar.
+            "baslangic": iso(bas),
+            "bitis": iso(bit),
             "not": notu,
             "not_en": NOT_EN.get(notu, notu),
         }
+        kayitlar.append(kayit)
 
         durum = sergi_durumu(bas, bit)
-        kayit["durum"] = durum
+        sayim[durum] += 1
 
         # Excel'deki 'Durum' sütunu artık kullanılmıyor ama sessizce
         # eskimesin diye uyuşmazlık bildiriliyor.
@@ -259,12 +287,6 @@ def main() -> int:
         beklenen = {"yaklasan": "yaklaş", "devam": "devam", "gecmis": "geçmiş"}[durum]
         if yazili and not yazili.startswith(beklenen):
             uyusmayan.append((baslik, str(oku(r, "Durum")).strip(), durum))
-
-        {"yaklasan": yaklasan, "devam": devam, "gecmis": gecmis}[durum].append(kayit)
-
-    yaklasan.sort(key=lambda s: s["yil"])
-    devam.sort(key=lambda s: s["yil"])
-    gecmis.sort(key=lambda s: s["yil"], reverse=True)
 
     def blok(ad, liste):
         satirlar = []
@@ -277,18 +299,6 @@ def main() -> int:
 
     toplamGizli = sum(gizli.values())
 
-    # SERGI_BUGUN ile üretilen dosya sahte bir tarihe dayanır ve yayına
-    # ASLA girmemeli. Dosyanın içine işaret bırakılıyor; haftalik-kontrol.py
-    # bu işareti görürse yayınlamayı reddediyor. (Bu koruma, önizleme için
-    # üretilmiş bir dosyanın kazara commit'lenmesi üzerine eklendi.)
-    sahte_uyari = ""
-    if os.environ.get("SERGI_BUGUN", "").strip():
-        sahte_uyari = (f"\n// {SAHTE_ISARET} — bu dosya {bugun_kabul():%d.%m.%Y} tarihi "
-                       f"varsayılarak üretildi.\n// Yalnızca önizleme içindir; "
-                       f"yayına almayın. SERGI_BUGUN olmadan yeniden üretin.\n")
-        print(f"\n  *** DİKKAT: SERGI_BUGUN={os.environ['SERGI_BUGUN']} ile üretildi. ***")
-        print(f"  *** Bu dosya YAYINA ALINMAMALI. Bittiğinde SERGI_BUGUN'suz  ***")
-        print(f"  *** yeniden çalıştırın.                                     ***\n")
     icerik = f"""export interface Sergi {{
   baslik: string;
   baslik_en: string;
@@ -297,12 +307,13 @@ def main() -> int:
   mekan?: string;
   mekan_en?: string;
   sehir?: string;
-  tarih: string;      // "1 Aralık — 31 Aralık 2026"
+  tarih: string;      // "4 Aralık — 31 Aralık 2026"
   tarih_en: string;
   donem: string;      // "Aralık 2026"
   donem_en: string;
   yil: string;        // "2018" veya "2011–12"
-  durum: 'yaklasan' | 'devam' | 'gecmis';  // tarihten hesaplanır
+  baslangic?: string; // "2026-12-04" — durumun tek kaynağı
+  bitis?: string;     // "2026-12-31"
   not?: string;
   not_en?: string;
 }}
@@ -311,28 +322,27 @@ def main() -> int:
 // BU DOSYA OTOMATİK ÜRETİLİR — elle düzenlemeyin.
 // Kaynak: Sergiler.xlsx    Üretim: python scripts/sergiler-uret.py
 // ---------------------------------------------------------------------------
-{sahte_uyari}
+//
+// Bu dosya TARİHTEN BAĞIMSIZDIR: hangi gün üretilirse aynı çıkar. Yaklaşan /
+// devam eden / geçmiş ayrımını src/utils/sergiler.ts her DERLEMEDE yeniden
+// hesaplıyor. Sayfalar durumu oradan alır, buradan değil.
+//
+// Kayıtlar Excel satır sırasındadır; sıralamayı da TS tarafı yapar.
 
-// Durum, üretim anındaki tarihe göre hesaplanır. Site statik olduğu için
-// tarih sınırı geçtiğinde yeniden üretilmesi gerekir; haftalık kontrol
-// görevi bunu yakalayıp yayına alır.
-{blok("devamEdenSergiler", devam)}
-{blok("yaklasanSergiler", yaklasan)}
-{blok("gecmisSergiler", gecmis)}
+{blok("sergiler", kayitlar)}
 /** Listeye alınmayan ('Gizle' işaretli) karma sergi sayısı. */
 export const gizliSergiSayisi = {toplamGizli};
 """
     CIKTI.write_text(icerik, encoding="utf-8")
 
-    print(f"{CIKTI.relative_to(KOK)} yazıldı.  (durum {bugun_kabul():%d.%m.%Y} tarihine göre)")
-    print(f"  Devam eden: {len(devam)}")
-    print(f"  Yaklaşan : {len(yaklasan)}")
-    print(f"  Geçmiş   : {len(gecmis)}")
+    print(f"{CIKTI.relative_to(KOK)} yazıldı — {len(kayitlar)} sergi, tarihten bağımsız.")
     print(f"  Gizlenen : {toplamGizli}  {gizli if gizli else ''}")
-    turler = {}
-    for s in gecmis:
-        turler[s["tur"]] = turler.get(s["tur"], 0) + 1
-    print(f"  Geçmiş tür dağılımı: {turler}")
+    print(f"\n  {bugun_turkiye():%d.%m.%Y} (Türkiye) itibarıyla site şöyle görünür:")
+    print(f"    Devam eden: {sayim['devam']}")
+    print(f"    Yaklaşan  : {sayim['yaklasan']}")
+    print(f"    Geçmiş    : {sayim['gecmis']}")
+    print("  (Bu yalnızca bilgi; dosyaya yazılmıyor. Durum her derlemede yeniden")
+    print("   hesaplanır, GitHub Actions günlük derliyor.)")
 
     if uyusmayan:
         print(f"  NOT: Excel'deki 'Durum' sütunu {len(uyusmayan)} satırda hesaplananla "
@@ -342,15 +352,22 @@ export const gizliSergiSayisi = {toplamGizli};
             print(f"       {ad}: Excel'de '{yazan}', hesaplanan '{hesaplanan}'")
 
     # İngilizce karşılığı bulunamayanlar Türkçe kalır; sessizce geçmesin
-    tum = yaklasan + devam + gecmis
-    cevrilmemis = sorted({s["baslik"] for s in tum if s["baslik"] not in AD_EN})
-    cevrilmemisMekan = sorted({s["mekan"] for s in tum
+    cevrilmemis = sorted({s["baslik"] for s in kayitlar if s["baslik"] not in AD_EN})
+    cevrilmemisMekan = sorted({s["mekan"] for s in kayitlar
                                if s["mekan"] and s["mekan"] not in MEKAN_EN})
+    cevrilmemisNot = sorted({s["not"] for s in kayitlar
+                             if s["not"] and s["not"] not in NOT_EN})
     if cevrilmemis:
         print(f"  UYARI: İngilizce adı olmayan sergi ({len(cevrilmemis)}): {cevrilmemis}")
         print("         Betikteki AD_EN sözlüğüne eklenmeli; şimdilik Türkçe görünecek.")
     if cevrilmemisMekan:
         print(f"  UYARI: İngilizce adı olmayan mekân ({len(cevrilmemisMekan)}): {cevrilmemisMekan}")
+    if cevrilmemisNot:
+        print(f"  UYARI: İngilizce karşılığı olmayan not ({len(cevrilmemisNot)}):")
+        for n in cevrilmemisNot:
+            print(f"         {n!r}")
+        print("         Betikteki NOT_EN sözlüğüne eklenmeli; şimdilik İngilizce")
+        print("         sayfada Türkçe görünecek.")
     return 0
 
 

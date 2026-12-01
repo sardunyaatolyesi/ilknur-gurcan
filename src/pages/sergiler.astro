@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { devamEdenSergiler, yaklasanSergiler, gecmisSergiler } from '../data/sergiler';
+import { devamEdenSergiler, yaklasanSergiler, gecmisSergiler } from '../utils/sergiler';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -16,8 +16,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <h1 class="font-serif text-5xl md:text-6xl text-ink font-light">Sergiler</h1>
   </section>
 
-  <!-- Devam eden sergiler. Durum tarihten hesaplanıyor (sergiler-uret.py),
-       Excel'de elle güncelleme gerekmiyor. -->
+  <!-- Devam eden sergiler. Durum her derlemede tarihten hesaplanıyor
+       (src/utils/sergiler.ts), Excel'de elle güncelleme gerekmiyor. -->
   {devamEdenSergiler.length > 0 && (
     <section class="max-w-7xl mx-auto px-6 pb-20">
       <h2 class="font-serif text-2xl text-ink font-light mb-8 border-b border-warm/20 pb-4">Devam Eden Sergiler</h2>
@@ -31,6 +31,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <h3 class="font-serif text-2xl text-ink font-light mb-2">{s.baslik}</h3>
             <p class="text-muted text-sm mb-1">{s.mekan}{s.sehir ? ` · ${s.sehir}` : ''}</p>
             <p class="text-warm text-sm mt-3">{s.tarih}</p>
+            {/* Açılış saati, mekânın adresi ve telefonu — Excel'in 'Notlar' sütunu */}
+            {s.not && <p class="text-gold-koyu text-xs mt-4 pt-4 border-t border-warm/15 leading-relaxed">{s.not}</p>}
           </div>
         ))}
       </div>
@@ -51,6 +53,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <h3 class="font-serif text-2xl text-ink font-light mb-2">{s.baslik}</h3>
             <p class="text-muted text-sm mb-1">{s.mekan}{s.sehir ? ` · ${s.sehir}` : ''}</p>
             <p class="text-warm text-sm mt-3">{s.tarih}</p>
+            {s.not && <p class="text-gold-koyu text-xs mt-4 pt-4 border-t border-warm/15 leading-relaxed">{s.not}</p>}
           </div>
         ))}
       </div>

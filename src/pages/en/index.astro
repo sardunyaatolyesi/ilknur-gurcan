@@ -3,7 +3,7 @@ import { eserAlt } from '../../utils/eserAlt';
 import Layout from '../../layouts/Layout.astro';
 import EserKart from '../../components/EserKart.astro';
 import { eserler } from '../../data/eserler';
-import { devamEdenSergiler, yaklasanSergiler } from '../../data/sergiler';
+import { devamEdenSergiler, yaklasanSergiler } from '../../utils/sergiler';
 
 // What's on now, then what's next. Status is computed from dates.
 const gundemSergiler = [...devamEdenSergiler, ...yaklasanSergiler];
