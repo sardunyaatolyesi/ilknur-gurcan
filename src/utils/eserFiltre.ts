@@ -1,5 +1,6 @@
 import type { Eser, Durum } from '../data/eserler';
 import { sergiler as tumSergiler } from '../data/sergiler';
+import { sergiDurumu } from './sergiler';
 
 /**
  * Eserler sayfasındaki açılır filtre listesinin seçeneklerini üretir.
@@ -43,12 +44,21 @@ export function yerSecenekleri(
 
 /**
  * Eserlere bağlanmış sergilerden seçenek üretir; en yeni sergi başta.
- * Hiç eseri olmayan sergi listeye girmez.
+ *
+ * İki eleme var:
+ *  - Hiç eseri bağlanmamış sergi listeye girmez.
+ *  - HENÜZ BAŞLAMAMIŞ sergi listeye girmez. Eser listesi sergi açılmadan
+ *    görünürse, daha kesinleşmemiş bir seçkiyi duyurmuş oluruz: eser
+ *    eklenip çıkarılabilir, fotoğraflar yenilenebilir. Sergi açıldığı gün
+ *    seçenek kendiliğinden belirir, sonra da listede kalır — geçmiş bir
+ *    serginin hangi eserleri içerdiği bilgisi değerini yitirmiyor.
+ *    (Burak'ın isteği, 05.12.2026: Ocak'taki kişisel sergi şimdilik
+ *    görünmesin. Tarihe bağladık ki ayrıca bir şey yapmak gerekmesin.)
  */
 export function sergiSecenekleri(eserler: Eser[], dil: 'tr' | 'en'): FiltreSecenegi[] {
   const kullanilan = new Set(eserler.flatMap(e => e.sergiler ?? []));
   return tumSergiler
-    .filter(s => kullanilan.has(s.baslik))
+    .filter(s => kullanilan.has(s.baslik) && sergiDurumu(s) !== 'yaklasan')
     .sort((a, b) => (b.baslangic || b.yil).localeCompare(a.baslangic || a.yil))
     .map(s => ({
       deger: `sergi:${s.baslik}`,

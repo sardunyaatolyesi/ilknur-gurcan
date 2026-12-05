@@ -172,6 +172,12 @@ kendiliğinden düşer.
 
 Ad tutmazsa betik uyarı basar; seçenek oluşmaz ama site çalışmaya devam eder.
 
+> **Sergi başlamadan filtrede görünmez.** Sergi bilgisini şimdiden
+> girebilirsiniz; seçenek, serginin açıldığı gün kendiliğinden listeye düşer.
+> Böylece henüz kesinleşmemiş bir seçki erkenden duyurulmuş olmuyor — eser
+> ekleyip çıkarabilir, fotoğrafları yenileyebilirsiniz. Sergi bittikten sonra
+> seçenek listede kalır.
+
 Galeri seçeneği ("Sava Sanat Galerisi'nde Satışta") ayrıca girilmez —
 `Fiyat (TL)` alanındaki metinden türetilir.
 

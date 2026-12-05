@@ -75,6 +75,12 @@ birden fazlaysa `;` ile ayrılır. Betik tutmayan adlar için uyarı basar.
   sütun yok; İngilizce karşılığını `formatFiyat()` zaten biliyor.
 - `sergi:…` — eserlere bağlanmış sergilerden; etiket sergi verisinden kurulur.
 
+**Henüz başlamamış sergi filtrede görünmez** (`sergiDurumu(s) !== 'yaklasan'`).
+Eser listesi sergi açılmadan görünürse kesinleşmemiş bir seçki duyurulmuş
+olur; eser eklenip çıkarılabilir, fotoğraflar yenilenebilir. Sergi açıldığı
+gün seçenek kendiliğinden belirir ve sonrasında listede kalır. Excel'e sergi
+bilgisini erkenden girmek bu yüzden güvenli.
+
 **Yeni sergi için kod değişikliği gerekmez:** ilgili eserlerin satırına sergi
 adı yazılır, seçenek kendiliğinden listeye düşer.
 
