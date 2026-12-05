@@ -113,7 +113,7 @@ klasörün adı değişirse bağlantıların da güncellenmesi gerekir.
 
 | Sütun | Açıklama |
 | :-- | :-- |
-| Resim Adı | İç kullanım için etiket |
+| **Resim Adı** | `Resim60` gibi. Numarası eser sırasını belirler — aşağıya bakın |
 | **Dosya Adı** | `public/images/` içindeki dosya (ör. `Resim12.jpeg`) |
 | **Boyutlar** | `40 x 60` biçiminde, santimetre |
 | **Yıl** | Dört haneli |
@@ -128,10 +128,52 @@ klasörün adı değişirse bağlantıların da güncellenmesi gerekir.
 | Alternatifler | Öneri sütunu |
 | **Onaylanan İsim** | Sitede görünen Türkçe ad. Boş bırakılamaz |
 | **İngilizce İsim** | Sitede görünen İngilizce ad |
+| Açıklama | Eser sayfasındaki metin |
+| Sergiler | Eserin yer aldığı sergi(ler) — aşağıya bakın |
 
 > **Not:** G ve K sütunlarının ikisi de "Durum" başlığını taşıyor.
 > Betik soldakini (G) kullanır. Karışıklığı önlemek için K sütununun
 > başlığını "Notlar" olarak değiştirebilirsiniz; betik yine çalışır.
+
+### Eserler hangi sırayla görünüyor
+
+Önce **yıl**, yeniden eskiye. Aynı yıl içinde **Resim numarası büyük olan
+önce** — yani en son eklediğiniz eser kendi yılının başına geçer.
+
+Bu yüzden **yeni esere her zaman en büyük numaranın bir fazlasını verin.**
+Şu an en büyüğü `Resim60`, sıradaki `Resim61` olmalı. Boşta kalan eski
+numaralar var (10, 15, 22, 24, 36); bunlardan birini kullanırsanız eser
+listede aşağıda kalır.
+
+Sıra artık Excel'in **satır** sırasına bağlı değil. Sayfayı istediğiniz gibi
+sıralayabilirsiniz, sitedeki görünüm değişmez.
+
+### "Sergiler" sütunu
+
+Eseri bir sergiye bağlar. Eserler sayfasındaki açılır filtre listesi bundan
+üretiliyor.
+
+Sergi adını **`Sergiler.xlsx`'teki "Sergi Adı" ile birebir aynı** yazın:
+
+```
+Yılbaşı Sergisi
+```
+
+Bir eser birden fazla sergide yer alıyorsa **noktalı virgülle** ayırın:
+
+```
+Yılbaşı Sergisi; İlknur Gürcan Kişisel Sergisi
+```
+
+Filtredeki etiket (ör. "Yılbaşı Sergisi — Aralık 2026") sergi verisinden
+kendiliğinden kuruluyor. **Yeni bir sergi için kod değişikliği gerekmez** —
+ilgili eserlerin satırına serginin adını yazmanız yeterli, seçenek listeye
+kendiliğinden düşer.
+
+Ad tutmazsa betik uyarı basar; seçenek oluşmaz ama site çalışmaya devam eder.
+
+Galeri seçeneği ("Sava Sanat Galerisi'nde Satışta") ayrıca girilmez —
+`Fiyat (TL)` alanındaki metinden türetilir.
 
 ### Yeni eser ekleme
 

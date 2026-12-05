@@ -53,6 +53,31 @@ Excel'de **`Durum` başlığı iki sütunda** var (G: satış durumu, K: not).
 Betik ilk sütunu (G) kullanır ve uyarı basar. Sütunları başlık adıyla bulur,
 sıra değişebilir.
 
+### Eser sıralaması ve sergi filtresi
+
+**Sıra:** `(-yıl, -ResimNo)` — yıl yeniden eskiye, aynı yıl içinde sonradan
+eklenen önce. Numara `Resim Adı`'ndan okunur ve eklenme sırasını taşır, bu
+yüzden ayrı bir "sıra" sütunu yok. Sıra Excel'in **satır** sırasından
+bağımsızdır; sayfa sıralanınca site görünümü değişmez (1 Aralık 2026'daki
+sıralama kazası bunu gerekli kıldı). **Yeni esere her zaman en büyük
+numaranın bir fazlası verilmeli;** boşta kalan eski bir numara (10, 15, 22,
+24, 36) kullanılırsa eser kendi yılının sonuna düşer.
+
+Sıralama **yalnızca** `eserler-uret.py` içinde yapılır. Liste sayfalarında
+artık `.sort()` yok — tek kaynak veri dosyası olsun diye.
+
+**Sergi filtresi:** `Eserler.xlsx`'teki `Sergiler` sütunu eseri bir sergiye
+bağlar; değerler `Sergiler.xlsx`'teki `Sergi Adı` ile birebir aynı yazılır,
+birden fazlaysa `;` ile ayrılır. Betik tutmayan adlar için uyarı basar.
+
+`src/utils/eserFiltre.ts` açılır listenin seçeneklerini **veriden** üretir:
+- `yer:…` — satıştaki eserlerin metin fiyatlarından (galeri notu). Ayrı bir
+  sütun yok; İngilizce karşılığını `formatFiyat()` zaten biliyor.
+- `sergi:…` — eserlere bağlanmış sergilerden; etiket sergi verisinden kurulur.
+
+**Yeni sergi için kod değişikliği gerekmez:** ilgili eserlerin satırına sergi
+adı yazılır, seçenek kendiliğinden listeye düşer.
+
 ### Haftalık kontrol
 
 `scripts/haftalik-kontrol.py` üretim betiklerini çalıştırır, çıktıyı git'teki

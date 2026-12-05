@@ -11,9 +11,22 @@ Excel dosyası OneDrive'da tutulur (yedeklensin diye):
 Yerini scripts/kaynak.py çözer; eski konum (deponun bir üstü) da destekleniyor.
 
 Sütunlar başlık adıyla bulunur, sıraları değişebilir. Beklenen başlıklar:
-    Dosya Adı, Boyutlar (En x Boy cm), Yıl, Kategori, Fiyat (TL), Durum,
-    Seçili Resim mi?, Hero Resmi mi?, Yayınlansın mı?, Onaylanan İsim,
-    İngilizce İsim
+    Resim Adı, Dosya Adı, Boyutlar (En x Boy cm), Yıl, Kategori, Fiyat (TL),
+    Durum, Seçili Resim mi?, Hero Resmi mi?, Yayınlansın mı?, Onaylanan İsim,
+    İngilizce İsim, Sergiler
+
+SIRALAMA: önce yıl (yeniden eskiye), aynı yıl içinde Resim numarası
+(büyükten küçüğe) — yani sonradan eklenen eser öne geçer. Numara eklenme
+sırasını taşıdığı için ayrı bir "sıra" sütunu gerekmiyor. Böylece sayfadaki
+düzen Excel'in SATIR sırasından da bağımsız olur; sayfa sıralanınca site
+görünümü değişmez.
+DİKKAT: yeni esere her zaman mevcut en büyük numaranın bir fazlası
+verilmeli. Boşta kalan eski bir numara (10, 15, 22, 24, 36) yeniden
+kullanılırsa o eser listede aşağıda kalır.
+
+'Sergiler' sütunu eseri bir sergiye bağlar; değerler Sergiler.xlsx'teki
+'Sergi Adı' ile birebir aynı yazılır, birden fazlaysa ';' ile ayrılır.
+Eserler sayfasındaki sergi filtresi bundan üretilir.
 
 Not: eserler.ts elle düzenlenmemelidir; Excel güncellenip bu betik
 çalıştırılmalıdır.
@@ -114,6 +127,7 @@ def main() -> int:
     sut = sutunlar(ws)
 
     eserler, slugler, atlanan = [], set(), 0
+    adsiz: list[str] = []          # 'Resim Adı'nda numara bulunamayan eserler
 
     for r in range(2, ws.max_row + 1):
         dosya = oku(ws, sut, r, "Dosya Adı")
@@ -142,7 +156,20 @@ def main() -> int:
         satildi = str(oku(ws, sut, r, "Durum")).strip().lower().startswith("satıld")
         fiyat = oku(ws, sut, r, "Fiyat (TL)")
 
+        # Sıralama için eklenme sırası: 'Resim Adı'ndaki numara. Yoksa 0
+        # (en eski sayılır) — sıralama yine de çalışsın, çökmesin.
+        ad = str(oku(ws, sut, r, "Resim Adı", zorunlu=False) or "")
+        m_no = re.search(r"(\d+)", ad)
+        no = int(m_no.group(1)) if m_no else 0
+        if not m_no:
+            adsiz.append(dosya)
+
+        ham_sergi = str(oku(ws, sut, r, "Sergiler", zorunlu=False) or "").strip()
+        sergiler_e = [s.strip() for s in ham_sergi.split(";") if s.strip()]
+
         eserler.append({
+            "no": no,
+            "sergiler": sergiler_e,
             "slug": slug,
             "baslik": baslik,
             "baslik_en": baslik_en,
@@ -160,7 +187,9 @@ def main() -> int:
     if not eserler:
         sys.exit("Yayınlanacak eser bulunamadı.")
 
-    eserler.sort(key=lambda e: -e["yil"])          # en yeni önce
+    # Önce yıl (yeniden eskiye), sonra Resim numarası (büyükten küçüğe).
+    # İkinci ölçüt "sonradan eklenen üstte" demek; bkz. dosya başındaki not.
+    eserler.sort(key=lambda e: (-e["yil"], -e["no"]))
 
     # Sütunları hizala (dosya elle okunabilir kalsın)
     g = lambda alan, ek=2: max(len(ts_metin(e[alan])) for e in eserler) + ek
@@ -175,6 +204,8 @@ def main() -> int:
             ek += ", secili: true"
         if e["hero"]:
             ek += ", hero: true"
+        if e["sergiler"]:
+            ek += ", sergiler: [" + ", ".join(ts_metin(s) for s in e["sergiler"]) + "]"
         satirlar.append(
             f"  {{ slug: {ts_metin(e['slug']) + ',':{w_slug}} "
             f"baslik: {ts_metin(e['baslik']) + ',':{w_bas}} "
@@ -208,6 +239,46 @@ def main() -> int:
     print(f"  Hero        : {', '.join(hero) if hero else 'yok'}")
     print(f"  Kategoriler : {', '.join(f'{k} {v}' for k, v in sorted(kategoriler.items()))}")
 
+    # --- Sergi bağları ------------------------------------------------
+    sergi_sayim: dict[str, int] = {}
+    for e in eserler:
+        for s in e["sergiler"]:
+            sergi_sayim[s] = sergi_sayim.get(s, 0) + 1
+    if sergi_sayim:
+        print("  Sergiler    : "
+              + ", ".join(f"{k} ({v} eser)" for k, v in sorted(sergi_sayim.items())))
+
+    # Sergi adları Sergiler.xlsx'tekiyle birebir tutmalı; tutmazsa filtre
+    # seçeneği hiç oluşmaz ve bu sessizce olur. O yüzden burada uyarılıyor.
+    if sergi_sayim:
+        try:
+            sws = openpyxl.load_workbook(
+                excel_yolu("Sergiler.xlsx", KOK), data_only=True).active
+            bilinen = {str(sws.cell(row=r, column=1).value or "").strip()
+                       for r in range(2, sws.max_row + 1)}
+            tutmayan = sorted(k for k in sergi_sayim if k not in bilinen)
+            if tutmayan:
+                print(f"  UYARI: Sergiler.xlsx'te karşılığı olmayan sergi adı "
+                      f"({len(tutmayan)}): {tutmayan}")
+                print("         Eserler.xlsx'teki 'Sergiler' sütunu ile Sergiler.xlsx'teki")
+                print("         'Sergi Adı' birebir aynı yazılmalı; yoksa filtre seçeneği")
+                print("         oluşmaz ya da etiketi eksik kalır.")
+        except SystemExit:
+            print("  NOT: Sergiler.xlsx bulunamadı, sergi adları doğrulanamadı.")
+
+    if adsiz:
+        print(f"  UYARI: 'Resim Adı' alanında numara bulunamayan {len(adsiz)} eser: "
+              f"{adsiz[:5]}{'…' if len(adsiz) > 5 else ''}")
+        print("         Bu eserler kendi yılının en sonuna düşer (sıralama numaraya göre).")
+
+    # Sayısal olmayan fiyat metinleri: 'Sava Sanat Galerisi'nde Satışta' filtresi
+    # bu metne bakıyor. Beklenmeyen bir yazım filtreden sessizce düşürür.
+    gariban = sorted({e["fiyat"].strip('"') for e in eserler
+                      if e["fiyat"].startswith('"') and "Sava" not in e["fiyat"]})
+    if gariban:
+        print(f"  NOT: 'Sava' geçmeyen metin fiyat ({len(gariban)}): {gariban}")
+        print("       Galeri filtresi 'Sava' geçen fiyatları topluyor; bunlar dışarıda kalır.")
+
     # Sessiz veri hatasına karşı basit kontroller
     if satildi == 0 or satildi == len(eserler):
         print("  UYARI: Tüm eserler aynı satış durumunda. 'Durum' sütunu doğru okundu mu?")
@@ -235,6 +306,8 @@ export interface Eser {
   secili?: boolean;     // Ana sayfada seçili eserler bölümünde göster
   hero?: boolean;       // Hero görseli olarak kullan
   yayinlandi?: boolean; // false ise eserler sayfasında gösterme
+  /** Eserin yer aldığı sergiler; Sergi.baslik ile birebir aynı yazılır. */
+  sergiler?: string[];
 }
 
 // ---------------------------------------------------------------------------

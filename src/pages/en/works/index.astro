@@ -1,9 +1,13 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import EserKart from '../../../components/EserKart.astro';
-import { eserler as tumEserler } from '../../../data/eserler';
+import { eserler, formatFiyat } from '../../../data/eserler';
+import { sergiSecenekleri, yerSecenekleri, filtreAnahtarlari } from '../../../utils/eserFiltre';
 
-const eserler = [...tumEserler].sort((a, b) => b.yil - a.yil);
+// Order comes from the data file: year descending, newest-added first within
+// a year. Not re-sorted here — scripts/eserler-uret.py is the single source.
+const yerler = yerSecenekleri(eserler, 'en', formatFiyat);
+const sergiler = sergiSecenekleri(eserler, 'en');
 ---
 
 <Layout
@@ -45,6 +49,30 @@ const eserler = [...tumEserler].sort((a, b) => b.yil - a.yil);
       ))}
     </div>
 
+    {/* Exhibition / gallery filter. A dropdown rather than buttons: the list
+        grows with every exhibition. Options are derived from the data. */}
+    {(yerler.length > 0 || sergiler.length > 0) && (
+      <div class="mt-3">
+        <label for="liste-filtresi" class="sr-only">Choose an exhibition or gallery</label>
+        <select
+          id="liste-filtresi"
+          class="px-4 py-2 text-xs tracking-widest uppercase border border-warm/40 bg-transparent text-ink hover:border-warm focus:outline-none focus:border-ink transition-colors"
+        >
+          <option value="tumu">All Works</option>
+          {yerler.length > 0 && (
+            <optgroup label="Where it is">
+              {yerler.map(s => <option value={s.deger}>{s.etiket}</option>)}
+            </optgroup>
+          )}
+          {sergiler.length > 0 && (
+            <optgroup label="Exhibitions">
+              {sergiler.map(s => <option value={s.deger}>{s.etiket}</option>)}
+            </optgroup>
+          )}
+        </select>
+      </div>
+    )}
+
     <p id="eser-sayaci" class="text-muted text-sm mt-4"></p>
   </section>
 
@@ -52,7 +80,7 @@ const eserler = [...tumEserler].sort((a, b) => b.yil - a.yil);
   <section class="max-w-7xl mx-auto px-6 pb-24">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="eserler-grid">
       {eserler.map(eser => (
-        <div data-kategori={eser.kategori} data-durum={eser.durum} class="eser-item" style="display:none">
+        <div data-kategori={eser.kategori} data-durum={eser.durum} data-filtre={filtreAnahtarlari(eser)} class="eser-item" style="display:none">
           <EserKart eser={eser} />
         </div>
       ))}
@@ -72,9 +100,11 @@ const eserler = [...tumEserler].sort((a, b) => b.yil - a.yil);
   const sayac        = document.getElementById('eser-sayaci');
   const bosMesaj     = document.getElementById('bos-mesaj');
   const grid         = document.getElementById('eserler-grid');
+  const listeSec     = document.getElementById('liste-filtresi') as HTMLSelectElement | null;
 
   let aktifDurum    = 'satilabilir';
   let aktifKategori = 'tumu';
+  let aktifListe    = 'tumu';
 
   function setActive(btn: HTMLButtonElement, aktif: boolean) {
     btn.dataset.active = aktif ? 'true' : 'false';
@@ -85,7 +115,10 @@ const eserler = [...tumEserler].sort((a, b) => b.yil - a.yil);
     items.forEach(item => {
       const durumEsles    = aktifDurum    === 'tumu' || item.dataset.durum    === aktifDurum;
       const kategoriEsles = aktifKategori === 'tumu' || item.dataset.kategori === aktifKategori;
-      const goster = durumEsles && kategoriEsles;
+      // data-filtre: the keys this work matches, separated by '|'
+      const listeEsles    = aktifListe === 'tumu'
+        || (item.dataset.filtre || '').split('|').includes(aktifListe);
+      const goster = durumEsles && kategoriEsles && listeEsles;
       item.style.display = goster ? '' : 'none';
       if (goster) gorunen++;
     });
@@ -110,6 +143,18 @@ const eserler = [...tumEserler].sort((a, b) => b.yil - a.yil);
       kategoriBtns.forEach(b => setActive(b, b.dataset.kategori === aktifKategori));
       guncelle();
     });
+  });
+
+  // Picking an exhibition or gallery resets the status filter to "All":
+  // the default is "Available", so a sold work would silently drop out of
+  // an exhibition list that should be complete.
+  listeSec?.addEventListener('change', () => {
+    aktifListe = listeSec.value;
+    if (aktifListe !== 'tumu' && aktifDurum !== 'tumu') {
+      aktifDurum = 'tumu';
+      durumBtns.forEach(b => setActive(b, b.dataset.durum === aktifDurum));
+    }
+    guncelle();
   });
 
   guncelle();
