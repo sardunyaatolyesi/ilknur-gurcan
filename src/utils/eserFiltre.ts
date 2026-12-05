@@ -68,12 +68,26 @@ export function sergiSecenekleri(eserler: Eser[], dil: 'tr' | 'en'): FiltreSecen
     }));
 }
 
-/** Kartın data-filtre özniteliği: eserin uyduğu bütün seçenek anahtarları. */
+/** Başlamış sergilerin adları; filtre seçenekleriyle aynı eleme. */
+const acilmisSergiler = new Set(
+  tumSergiler.filter(s => sergiDurumu(s) !== 'yaklasan').map(s => s.baslik),
+);
+
+/**
+ * Kartın data-filtre özniteliği: eserin uyduğu bütün seçenek anahtarları.
+ *
+ * Başlamamış serginin anahtarı YAZILMAZ. Seçeneği zaten listede olmadığı için
+ * işe yaramıyor; yazılırsa serginin eser listesi sayfanın kaynağında okunabilir
+ * hale gelir. Kesinleşmemiş bir seçkiyi gizlemenin anlamı, yalnızca açılır
+ * listeden çıkarmak değil, sayfaya hiç koymamak.
+ */
 export function filtreAnahtarlari(eser: Eser): string {
   const anahtarlar: string[] = [];
   if (typeof eser.fiyat === 'string' && eser.durum !== 'satildi') {
     anahtarlar.push(`yer:${eser.fiyat}`);
   }
-  for (const s of eser.sergiler ?? []) anahtarlar.push(`sergi:${s}`);
+  for (const s of eser.sergiler ?? []) {
+    if (acilmisSergiler.has(s)) anahtarlar.push(`sergi:${s}`);
+  }
   return anahtarlar.join('|');
 }
