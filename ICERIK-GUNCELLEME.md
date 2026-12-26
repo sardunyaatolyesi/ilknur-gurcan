@@ -348,6 +348,50 @@ tarayıcılardan (Chrome 30, MobileSafari 30, Safari 20) ve diğer dört ülkede
 İki şey dikkat çekiyor: **Türkiye 13 günde hiç artmadı**, ve **Instagram'dan
 13 günde tek ziyaret gelmedi** (biyografideki bağlantı kontrol edilmeli).
 
+**26.12.2026 — son 30 gün (26 Kasım – 26 Aralık), botlar hariç filtresiyle.**
+Karma serginin (Yılbaşı Sergisi, 4 Aralık'ta açıldı) etkisine bakmak için.
+
+| | Ziyaret |
+| :-- | --: |
+| Toplam | 290 |
+| Çin (bot) | 140 |
+| **Türkiye** | **120** |
+| Almanya / ABD / Venezuela | 10'ar |
+| Kaynak: doğrudan / Google / Instagram | 270 / 10 / 10 |
+| Cihaz: masaüstü / mobil | 210 / 80 |
+
+- **Bot payı:** tarayıcısı ve işletim sistemi "Unknown" olan 130 ziyaret ile
+  ana sayfaya (`/`) gelen 130 ziyaret örtüşüyor; Çin 140. Gerçek ziyaret
+  **~160**, bunun ~120'si Türkiye.
+- **Türkiye üç katına çıktı:** Ekim–Kasım'da ayda ~40 (21 günde 30), şimdi 30 günde 120.
+- **En çok bakılan eser sayfaları ikisi de sergi eseri:** Günaydın Komşu 30
+  (TR 20 + EN 10), Sonbahar Sohbeti 10. Günaydın Komşu, sergiler sayfası
+  paylaşıldığında önizlemede çıkan görsel; paylaşımdan gelenler esere tıklamış.
+- **"Doğrudan" görünen 270'in çoğu Instagram ve WhatsApp:** uygulama içi tarayıcı
+  nereden gelindiğini bildirmiyor. MobileSafari (iPhone) 70 bunu destekliyor.
+- **Günlük seyir:** 1 Aralık'ta tepe (30; Instagram duyurusu), açılış günü (4 Aralık)
+  sıçrama yok, en hareketli hafta 16–21 Aralık (30 → 20 → 10 → 20 → 10 → 20).
+  16 Aralık dalgasının sebebi bu veriden çıkmıyor.
+
+Sonuç: sergi duyurusu siteye gerçek ziyaretçi getirdi. Kişisel sergi (8–23 Ocak
+2027) duyurusundan sonra aynı ölçüm tekrarlanmalı.
+
+### Hız ölçümü (Google PageSpeed)
+
+**pagespeed.web.dev** → adresi yaz → **Mobil** sekmesi. Giriş gerektirmez.
+
+| Tarih | Sayfa | Performans | Ana görsel (LCP) | Kayma (CLS) | Toplam boyut |
+| :-- | :-- | --: | --: | --: | --: |
+| 26.12.2026 | Ana sayfa | 78 | 5,7 sn | 0 | 3,4 MB |
+| 26.12.2026 | Eserler | 57 | 5,7 sn | **0,528** | 4,2 MB |
+
+Erişilebilirlik 94–95, iyi uygulamalar ve SEO 100. Kod hafif (ilk içerik 1,7 sn,
+engelleme 0 ms); yavaşlığın sebebi görseller. Google'ın öngördüğü kazanç:
+uygun boyut + WebP ile ana sayfada ~2,4 MB, eserler sayfasında ~3,4 MB.
+Eserler sayfasındaki kayma, görsellere genişlik/yükseklik verilmemesinden;
+fotoğraflar indikçe kartlar aşağı itiliyor. Ayrıntı ve işler:
+Yapılacaklar 35–37 ve 42.
+
 ### Google Search Console
 
 **Google Search Console → Performans → Arama sonuçları**
