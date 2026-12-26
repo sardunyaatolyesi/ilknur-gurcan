@@ -317,6 +317,20 @@ Sekmeler: Genel Bakış, Telefonla arama, Yol tarifi, **Web sitesi tıklamaları
 Ölçüm (May–Eki 2026, 6 ay): yol tarifi **274**, web sitesi **17**, telefon **10**.
 Etkileşimlerin %91'i yol tarifi — bu iş için ana kanal Haritalar, site değil.
 
+**26.12.2026 — Tem–Ara 2026, aylık** (değerler grafikten okundu; toplamlar
+ekrandaki sayıyla tutuyor). Aralık eksik: Google birkaç gün geriden veriyor.
+
+| | Tem | Ağu | Eyl | Eki | Kas | Ara | Toplam |
+| :-- | --: | --: | --: | --: | --: | --: | --: |
+| Etkileşim | ~39 | ~41 | ~82 | ~56 | ~61 | ~42 | 321 |
+| Web sitesi tıklaması | 4 | 2 | 9 | 2 | 6 | 2 | 25 |
+
+Karma sergi Haritalar'a yansımadı: Aralık, ay tamamlanınca ~55–60 ile Ekim–Kasım
+düzeyinde kapanacak gibi. Beklenen sonuç — kayıt **atölyenin**, sergi ise Sava Sanat
+Galerisi'nde; sergiyi duyan kişi siteyi ya da galeriyi arıyor. Aynı dönemde sitenin
+Türkiye trafiği üç katına çıktı (bkz. Cloudflare, 26.12.2026). Haritalar'dan siteye
+geçiş ayda 2–9 arasında kalıyor; site trafiğinde küçük bir pay.
+
 ### Cloudflare Web Analytics
 
 **dash.cloudflare.com** → sol menü → **Web analytics** *("Account analytics" değil)*
