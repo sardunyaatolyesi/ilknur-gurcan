@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { kisiselSergiSayisi, karmaSergiSayisi } from '../utils/sergiler';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
@@ -89,7 +90,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           </div>
           <div>
             <p class="text-xs text-muted tracking-widest uppercase mb-2">Sergiler</p>
-            <p class="text-sm text-ink">5 kişisel · çok sayıda karma</p>
+            <p class="text-sm text-ink">{kisiselSergiSayisi} kişisel · {karmaSergiSayisi} karma</p>
           </div>
         </div>
 

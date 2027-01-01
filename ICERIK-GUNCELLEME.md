@@ -260,6 +260,14 @@ Ayraç olarak ` · ` kullanın; uzun metin kartta kendiliğinden alt satıra ge�
 içindeki `NOT_EN` sözlüğüne eklenmesi gerekir — eklenmezse betik uyarı basar
 ve İngilizce sayfada Türkçesi görünür.
 
+**Ana sayfadaki sergi rakamları bu dosyadan sayılır.** "Kişisel Sergi" rakamı
+`Tür` sütunu `Kişisel` olan, "Fuar / Festival / Çalıştay" rakamı bu üç türden
+olan sergilerin sayısıdır; Hakkında sayfasındaki "… kişisel" de aynı sayı.
+Yalnızca **başlamış** sergiler sayılır: yeni bir kişisel sergi eklediğinizde
+rakam açılış günü kendiliğinden bir artar, önceden değil. Rakam yanlış
+görünüyorsa sayfayı değil, Excel'deki `Tür` sütununu düzeltin. (`Gizle`
+işaretli satırlar sayılmaz.)
+
 ### Sık yapılan işler
 
 **Yeni sergi:** Satır ekleyin, tarihleri yazın. Durum tarihten hesaplanır.

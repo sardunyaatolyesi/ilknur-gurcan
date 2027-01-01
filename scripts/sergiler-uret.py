@@ -23,6 +23,7 @@ olduğu için durumun değişmesi bir yayın gerektiriyordu, yayını tetikleyen
 "Yaklaşan" diyordu. Artık GitHub Actions her gün yeniden derliyor ve kimsenin
 bilgisayarı açık olmak zorunda değil.
 """
+import json
 import os
 import re
 import sys
@@ -330,8 +331,14 @@ def main() -> int:
 // Kayıtlar Excel satır sırasındadır; sıralamayı da TS tarafı yapar.
 
 {blok("sergiler", kayitlar)}
-/** Listeye alınmayan ('Gizle' işaretli) karma sergi sayısı. */
+/** Listeye alınmayan ('Gizle' işaretli) sergi sayısı. */
 export const gizliSergiSayisi = {toplamGizli};
+
+/**
+ * 'Gizle' işaretli sergilerin türe göre sayısı. Listede görünmezler ama
+ * sayılırlar: Hakkında sayfasındaki "N karma" gibi toplamlar bunu da katar.
+ */
+export const gizliTurSayilari: Record<string, number> = {json.dumps(dict(sorted(gizli.items())), ensure_ascii=False)};
 """
     CIKTI.write_text(icerik, encoding="utf-8")
 

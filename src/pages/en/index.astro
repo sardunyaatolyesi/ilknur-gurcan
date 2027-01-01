@@ -3,7 +3,7 @@ import { eserAlt } from '../../utils/eserAlt';
 import Layout from '../../layouts/Layout.astro';
 import EserKart from '../../components/EserKart.astro';
 import { eserler } from '../../data/eserler';
-import { devamEdenSergiler, yaklasanSergiler } from '../../utils/sergiler';
+import { devamEdenSergiler, yaklasanSergiler, kisiselSergiSayisi, fuarFestivalCalistaySayisi } from '../../utils/sergiler';
 
 // What's on now, then what's next. Status is computed from dates.
 const gundemSergiler = [...devamEdenSergiler, ...yaklasanSergiler];
@@ -92,9 +92,9 @@ const base          = import.meta.env.BASE_URL.replace(/\/$/, '');
       <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
         {[
           { rakam: '20+',  etiket: 'Years Painting' },
-          { rakam: '5',    etiket: 'Solo Exhibitions' },
+          { rakam: String(kisiselSergiSayisi), etiket: 'Solo Exhibitions' },
           { rakam: '200+', etiket: 'Original Works' },
-          { rakam: '5',    etiket: 'Fairs / Festivals / Workshops' },
+          { rakam: String(fuarFestivalCalistaySayisi), etiket: 'Fairs / Festivals / Workshops' },
         ].map(({ rakam, etiket }) => (
           <div>
             <p class="font-serif text-gold text-4xl md:text-5xl font-light">{rakam}</p>

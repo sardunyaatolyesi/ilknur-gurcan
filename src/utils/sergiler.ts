@@ -1,4 +1,4 @@
-import { sergiler, type Sergi } from '../data/sergiler';
+import { sergiler, gizliTurSayilari, type Sergi } from '../data/sergiler';
 
 /**
  * Sergi durumunu DERLEME ANINDA hesaplar ve sayfaların kullandığı üç listeyi
@@ -107,5 +107,27 @@ export const gundemdekiSergiler: SergiDurumlu[] = [...devamEdenSergiler, ...yakl
  * ve sayfa genel başlığına döner.
  */
 export const oneCikanSergi: SergiDurumlu | null = gundemdekiSergiler[0] ?? null;
+
+/**
+ * Ana sayfadaki rakam bandı ve Hakkında sayfası için sergi sayıları.
+ *
+ * Önceden sayfalara elle "5" yazılmıştı; Ocak 2027 kişisel sergisi açılınca
+ * kimse hatırlamazsa eski kalacaktı. Artık Sergiler.xlsx'teki 'Tür' sütunundan
+ * sayılıyor ve yalnızca BAŞLAMIŞ sergiler sayılıyor: sergi açıldığı gün günlük
+ * derleme rakamı kendiliğinden bir artırır, önceden duyurulmuş olmaz.
+ *
+ * 'Gizle' işaretli satırlar listede görünmez ama SAYILIR: üretim betiği
+ * türe göre sayılarını gizliTurSayilari olarak yazıyor (karmaların çoğu gizli).
+ * Gizli satırların tarihi okunmadığı için hepsi geçmiş kabul edilir.
+ */
+function baslamisSay(turler: string[]): number {
+  const listede = tumu.filter((s) => turler.includes(s.tur) && s.durum !== 'yaklasan').length;
+  const gizli = turler.reduce((t, tur) => t + (gizliTurSayilari[tur] ?? 0), 0);
+  return listede + gizli;
+}
+
+export const kisiselSergiSayisi: number = baslamisSay(['Kişisel']);
+export const karmaSergiSayisi: number = baslamisSay(['Karma']);
+export const fuarFestivalCalistaySayisi: number = baslamisSay(['Fuar', 'Festival', 'Çalıştay']);
 
 export { gizliSergiSayisi, type Sergi } from '../data/sergiler';

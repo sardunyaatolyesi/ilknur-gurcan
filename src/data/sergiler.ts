@@ -43,5 +43,11 @@ export const sergiler: Sergi[] = [
   { baslik: 'Kişisel Sergi', baslik_en: 'Solo Exhibition', tur: 'Kişisel', tur_en: 'Solo Exhibition', mekan: 'Bilkent Sanat Sokağı', mekan_en: 'Bilkent Art Street', sehir: 'Ankara', tarih: '2009', tarih_en: '2009', donem: '2009', donem_en: '2009', yil: '2009' },
 ];
 
-/** Listeye alınmayan ('Gizle' işaretli) karma sergi sayısı. */
+/** Listeye alınmayan ('Gizle' işaretli) sergi sayısı. */
 export const gizliSergiSayisi = 9;
+
+/**
+ * 'Gizle' işaretli sergilerin türe göre sayısı. Listede görünmezler ama
+ * sayılırlar: Hakkında sayfasındaki "N karma" gibi toplamlar bunu da katar.
+ */
+export const gizliTurSayilari: Record<string, number> = {"Karma": 9};

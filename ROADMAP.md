@@ -57,9 +57,9 @@ Menüde TR/EN geçişi aynı sayfada kalır.
 - **Eser açıklamaları** — 44 eserin hiçbirinde açıklama yok. Hem ziyaretçiyle
   kurulan bağ hem arama sonuçları için en yüksek getirili iş.
   Yöntem: Excel'e "Açıklama" sütunu, taslaklar hazırlanıp sanatçı onayına sunulur.
-- **Ana sayfa istatistikleri** — "20+ Yıllık Deneyim, 15 Sergi, 200+ Eser,
-  8 Koleksiyon" rakamları yer tutucu. Doğrusu bekleniyor.
-  (Not: sayfada 15 sergi yazıyor, Sergiler sayfasında 18 sergi listeleniyor.)
+- **Ana sayfa istatistikleri** — kısmen çözüldü (01.01.2027): "Kişisel Sergi"
+  (5, Burak doğruladı; 8 Ocak 2027'de 6) ve "Fuar / Festival / Çalıştay" artık
+  Sergiler.xlsx'ten sayılıyor. "20+ Yıllık Deneyim" ve "200+ Özgün Eser" elle yazılı.
 - **Sergi listesi** — karma ve eski sergilerin gözden geçirilmesi
 
 ### Öncelikli değil (gerekçeleriyle Excel'de)

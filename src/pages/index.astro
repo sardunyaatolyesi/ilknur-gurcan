@@ -3,7 +3,7 @@ import { eserAlt } from '../utils/eserAlt';
 import Layout from '../layouts/Layout.astro';
 import EserKart from '../components/EserKart.astro';
 import { eserler } from '../data/eserler';
-import { devamEdenSergiler, yaklasanSergiler } from '../utils/sergiler';
+import { devamEdenSergiler, yaklasanSergiler, kisiselSergiSayisi, fuarFestivalCalistaySayisi } from '../utils/sergiler';
 
 // Ana sayfada ziyaretçiyi ilgilendiren, "şu an ne var, sırada ne var" —
 // devam edenler önce. Durum tarihten hesaplanıyor (sergiler-uret.py).
@@ -99,9 +99,9 @@ const base          = import.meta.env.BASE_URL.replace(/\/$/, '');
       <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
         {[
           { rakam: '20+',  etiket: 'Yıllık Deneyim' },
-          { rakam: '5',    etiket: 'Kişisel Sergi' },
+          { rakam: String(kisiselSergiSayisi), etiket: 'Kişisel Sergi' },
           { rakam: '200+', etiket: 'Özgün Eser' },
-          { rakam: '5',    etiket: 'Fuar / Festival / Çalıştay' },
+          { rakam: String(fuarFestivalCalistaySayisi), etiket: 'Fuar / Festival / Çalıştay' },
         ].map(({ rakam, etiket }) => (
           <div>
             <p class="font-serif text-gold text-4xl md:text-5xl font-light">{rakam}</p>

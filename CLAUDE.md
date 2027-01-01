@@ -81,6 +81,13 @@ olur; eser eklenip çıkarılabilir, fotoğraflar yenilenebilir. Sergi açıldı
 gün seçenek kendiliğinden belirir ve sonrasında listede kalır. Excel'e sergi
 bilgisini erkenden girmek bu yüzden güvenli.
 
+**Sergi sayıları da veriden:** ana sayfa rakam bandındaki "Kişisel Sergi" ve
+"Fuar / Festival / Çalıştay" ile Hakkında sayfasındaki "N kişisel",
+`src/utils/sergiler.ts` içindeki `kisiselSergiSayisi` /
+`fuarFestivalCalistaySayisi`'dan gelir — `Tür` sütununa göre, yalnızca
+başlamış sergiler. Önceden elle "5" yazılıydı; Ocak 2027 kişisel sergisi
+açılınca eski kalacaktı. "20+" ve "200+" hâlâ elle yazılı.
+
 **Yeni sergi için kod değişikliği gerekmez:** ilgili eserlerin satırına sergi
 adı yazılır, seçenek kendiliğinden listeye düşer.
 
