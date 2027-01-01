@@ -85,8 +85,11 @@ bilgisini erkenden girmek bu yüzden güvenli.
 "Fuar / Festival / Çalıştay" ile Hakkında sayfasındaki "N kişisel",
 `src/utils/sergiler.ts` içindeki `kisiselSergiSayisi` /
 `fuarFestivalCalistaySayisi`'dan gelir — `Tür` sütununa göre, yalnızca
-başlamış sergiler. Önceden elle "5" yazılıydı; Ocak 2027 kişisel sergisi
-açılınca eski kalacaktı. "20+" ve "200+" hâlâ elle yazılı.
+başlamış sergiler; 'Gizle' işaretli satırlar da sayılır (`gizliTurSayilari`).
+Önceden elle "5" yazılıydı; Ocak 2027 kişisel sergisi açılınca eski kalacaktı.
+Karma sayısı bilinçli olarak gösterilmiyor — Hakkında'da "çok sayıda karma"
+yazar (Burak'ın kararı, 01.01.2027; Excel'deki karma listesi eksik olabilir).
+"20+" ve "200+" hâlâ elle yazılı.
 
 **Yeni sergi için kod değişikliği gerekmez:** ilgili eserlerin satırına sergi
 adı yazılır, seçenek kendiliğinden listeye düşer.

@@ -44,10 +44,10 @@ export const sergiler: Sergi[] = [
 ];
 
 /** Listeye alınmayan ('Gizle' işaretli) sergi sayısı. */
-export const gizliSergiSayisi = 9;
+export const gizliSergiSayisi = 11;
 
 /**
  * 'Gizle' işaretli sergilerin türe göre sayısı. Listede görünmezler ama
  * sayılırlar: Hakkında sayfasındaki "N karma" gibi toplamlar bunu da katar.
  */
-export const gizliTurSayilari: Record<string, number> = {"Karma": 9};
+export const gizliTurSayilari: Record<string, number> = {"Karma": 11};

@@ -127,7 +127,6 @@ function baslamisSay(turler: string[]): number {
 }
 
 export const kisiselSergiSayisi: number = baslamisSay(['Kişisel']);
-export const karmaSergiSayisi: number = baslamisSay(['Karma']);
 export const fuarFestivalCalistaySayisi: number = baslamisSay(['Fuar', 'Festival', 'Çalıştay']);
 
 export { gizliSergiSayisi, type Sergi } from '../data/sergiler';
